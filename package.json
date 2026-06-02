@@ -1,0 +1,22 @@
+{
+  "name": "bourbon-monitor",
+  "version": "1.0.0",
+  "description": "",
+  "main": "check.js",
+  "scripts": {
+    "setup": "node setup.js",
+    "check": "node check.js",
+    "install-cron": "bash install-cron.sh",
+    "uninstall-cron": "bash uninstall-cron.sh",
+    "log": "tail -f monitor.log",
+    "start": "npm run setup && npm run install-cron"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "node-notifier": "^10.0.1",
+    "puppeteer": "^25.1.0"
+  }
+}

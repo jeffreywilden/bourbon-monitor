@@ -1,0 +1,8 @@
+{
+  "productUrl": "https://www.wildturkeybourbon.com/en-us/products/austin-nichols-archives-bourbons/",
+  "productName": "Wild Turkey Austin Nichols Archives",
+  "soldOutSignal": "no longer available",
+  "healthCheckString": "austin-nichols",
+  "checkIntervalMinutes": 5,
+  "notificationSound": "Glass"
+}

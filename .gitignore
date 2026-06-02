@@ -1,0 +1,5 @@
+node_modules/
+cookies.json
+monitor.log
+debug-screenshot.png
+debug-form.js
