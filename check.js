@@ -12,6 +12,7 @@ const notifier = require('node-notifier');
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 const COOKIES_FILE = path.join(__dirname, 'cookies.json');
 const SETUP_SCRIPT = path.join(__dirname, 'setup.js');
+const STATUS_FILE = path.join(__dirname, 'status.json');
 
 // Incapsula bot-challenge fingerprints
 const BOT_CHALLENGE_SIGNALS = ['NOINDEX, NOFOLLOW', 'incapsula', '_Incapsula_Resource'];
@@ -28,6 +29,17 @@ function notify(title, message) {
     message,
     sound: config.notificationSound || true,
   });
+}
+
+function writeStatus(available, message) {
+  const status = {
+    available,
+    message,
+    productName: config.productName,
+    productUrl: config.productUrl,
+    lastChecked: new Date().toISOString(),
+  };
+  fs.writeFileSync(STATUS_FILE, JSON.stringify(status, null, 2));
 }
 
 function loadCookieHeader() {
@@ -82,6 +94,7 @@ function fetchAndCheck(cookieHeader, isRetry = false) {
         if (isRetry) {
           log('Bot challenge persists after cookie refresh — notifying.');
           notify(`${config.productName} ⚠️`, 'Bot challenge after refresh — check the log');
+          writeStatus(false, 'Bot challenge — cookie refresh failed');
           return;
         }
         log('Bot challenge detected — refreshing cookies and retrying...');
@@ -94,12 +107,14 @@ function fetchAndCheck(cookieHeader, isRetry = false) {
           }
         }
         notify(`${config.productName} ⚠️`, 'Cookie refresh failed — check the log');
+        writeStatus(false, 'Cookie refresh failed');
         return;
       }
 
       // Sanity check: confirm we're on the right page
       if (!body.toLowerCase().includes(config.healthCheckString)) {
         log(`WARNING: Health check string "${config.healthCheckString}" not found — page may have changed. Skipping.`);
+        writeStatus(false, 'Page structure may have changed — check the log');
         return;
       }
 
@@ -107,8 +122,10 @@ function fetchAndCheck(cookieHeader, isRetry = false) {
       if (!body.includes(config.soldOutSignal)) {
         log(`🥃 SOLD-OUT TEXT GONE — sending alert for ${config.productName}!`);
         notify(`🥃 DROP ALERT: ${config.productName}`, 'May be on sale — check now!');
+        writeStatus(true, 'Product appears to be available — check now!');
       } else {
         log('Still unavailable.');
+        writeStatus(false, 'Product is currently unavailable');
       }
     });
   });

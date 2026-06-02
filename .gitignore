@@ -1,5 +1,6 @@
 node_modules/
 cookies.json
 monitor.log
+status.json
 debug-screenshot.png
 debug-form.js

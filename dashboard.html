@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bourbon Monitor</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --gold: #c9a84c;
+      --gold-light: #f0d080;
+      --cream: #f5ead0;
+      --dark: #0e0905;
+      --dark-mid: #1a0f06;
+      --red: #c0392b;
+      --green: #27ae60;
+    }
+
+    body {
+      background: var(--dark);
+      color: var(--cream);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* ── Background radial glow ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 40%, #2a1505 0%, #0e0905 65%);
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 2rem;
+      max-width: 680px;
+      width: 100%;
+    }
+
+    /* ── Header ── */
+    .eyebrow {
+      font-family: 'EB Garamond', serif;
+      font-size: 0.85rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: 'EB Garamond', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 400;
+      color: var(--cream);
+      line-height: 1.15;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      font-family: 'EB Garamond', serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: rgba(245,234,208,0.5);
+      margin-bottom: 3rem;
+    }
+
+    /* ── Status orb ── */
+    .orb-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 2.5rem;
+    }
+
+    .orb {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3.5rem;
+      position: relative;
+      transition: background 0.6s ease, box-shadow 0.6s ease;
+      background: radial-gradient(circle at 35% 35%, #2a1a08, #0e0905);
+      box-shadow: 0 0 0 2px rgba(201,168,76,0.2), 0 0 40px rgba(0,0,0,0.6);
+    }
+
+    .orb.unavailable {
+      background: radial-gradient(circle at 35% 35%, #1a0a08, #0e0503);
+      box-shadow: 0 0 0 2px rgba(192,57,43,0.3), 0 0 50px rgba(192,57,43,0.08);
+    }
+
+    .orb.available {
+      background: radial-gradient(circle at 35% 35%, #0a2a10, #031408);
+      box-shadow: 0 0 0 2px rgba(39,174,96,0.5), 0 0 80px rgba(39,174,96,0.25);
+      animation: pulse-green 1.8s ease-in-out infinite;
+    }
+
+    .orb.error {
+      background: radial-gradient(circle at 35% 35%, #1a1208, #0e0905);
+      box-shadow: 0 0 0 2px rgba(201,168,76,0.3), 0 0 50px rgba(201,168,76,0.08);
+    }
+
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(39,174,96,0.5), 0 0 80px rgba(39,174,96,0.25); }
+      50%       { box-shadow: 0 0 0 8px rgba(39,174,96,0.2), 0 0 120px rgba(39,174,96,0.4); }
+    }
+
+    /* ── Status text ── */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      margin-bottom: 1rem;
+      transition: all 0.5s ease;
+    }
+
+    .status-badge.unavailable {
+      background: rgba(192,57,43,0.12);
+      border: 1px solid rgba(192,57,43,0.3);
+      color: #e57368;
+    }
+
+    .status-badge.available {
+      background: rgba(39,174,96,0.12);
+      border: 1px solid rgba(39,174,96,0.4);
+      color: #2ecc71;
+    }
+
+    .status-badge.error {
+      background: rgba(201,168,76,0.1);
+      border: 1px solid rgba(201,168,76,0.25);
+      color: var(--gold);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-badge.available .status-dot {
+      animation: blink 1s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.2; }
+    }
+
+    .status-message {
+      font-family: 'EB Garamond', serif;
+      font-size: 1.3rem;
+      color: var(--cream);
+      margin-bottom: 0.5rem;
+      min-height: 2rem;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      width: 80px;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      margin: 2rem auto;
+    }
+
+    /* ── Meta info ── */
+    .meta {
+      font-size: 0.78rem;
+      color: rgba(245,234,208,0.35);
+      letter-spacing: 0.05em;
+      line-height: 1.8;
+    }
+
+    .meta a {
+      color: var(--gold);
+      text-decoration: none;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+
+    .meta a:hover { opacity: 1; }
+
+    #last-checked { color: rgba(245,234,208,0.4); }
+
+    /* ── Available banner (full takeover) ── */
+    .alert-banner {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(0,0,0,0.85);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 1.5rem;
+      animation: fade-in 0.4s ease;
+    }
+
+    .alert-banner.show { display: flex; }
+
+    @keyframes fade-in {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    .alert-banner h2 {
+      font-family: 'EB Garamond', serif;
+      font-size: clamp(2rem, 6vw, 4rem);
+      color: #2ecc71;
+      text-align: center;
+      animation: pulse-green 1.8s ease-in-out infinite;
+    }
+
+    .alert-banner p {
+      font-size: 1.1rem;
+      color: var(--cream);
+      opacity: 0.8;
+      text-align: center;
+    }
+
+    .alert-banner a {
+      display: inline-block;
+      margin-top: 0.5rem;
+      padding: 0.75rem 2rem;
+      background: var(--gold);
+      color: var(--dark);
+      font-weight: 600;
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      border-radius: 4px;
+      transition: background 0.2s;
+    }
+
+    .alert-banner a:hover { background: var(--gold-light); }
+
+    .dismiss-btn {
+      background: transparent !important;
+      color: rgba(245,234,208,0.4) !important;
+      font-size: 0.75rem !important;
+      padding: 0.4rem 1rem !important;
+      border: 1px solid rgba(245,234,208,0.15) !important;
+      cursor: pointer;
+    }
+
+    /* ── Connection indicator ── */
+    .connection {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      font-size: 0.7rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(245,234,208,0.25);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .connection-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      opacity: 0.4;
+    }
+
+    .connection-dot.live {
+      background: #2ecc71;
+      opacity: 1;
+      animation: blink 2s ease-in-out infinite;
+    }
+
+    /* ── Test button ── */
+    #test-btn {
+      background: transparent;
+      border: 1px solid rgba(201,168,76,0.35);
+      color: var(--gold);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 0.5rem 1.4rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    #test-btn:hover {
+      background: rgba(201,168,76,0.08);
+      border-color: rgba(201,168,76,0.6);
+    }
+
+    #test-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-screen alert when available -->
+  <div class="alert-banner" id="alert-banner">
+    <div style="font-size:4rem">🥃</div>
+    <h2>It's Available!</h2>
+    <p id="alert-product-name"></p>
+    <a id="alert-link" href="#" target="_blank">Buy Now →</a>
+    <a href="#" class="dismiss-btn" onclick="document.getElementById('alert-banner').classList.remove('show'); return false;">Dismiss</a>
+  </div>
+
+  <div class="container">
+    <p class="eyebrow">Drop Monitor</p>
+    <h1 id="product-name">Wild Turkey Austin Nichols</h1>
+    <p class="subtitle">Archives Gold Foil Edition</p>
+
+    <div class="orb-wrap">
+      <div class="orb" id="orb">🥃</div>
+    </div>
+
+    <div style="display:flex; justify-content:center; margin-bottom:0.75rem;">
+      <span class="status-badge unavailable" id="status-badge">
+        <span class="status-dot"></span>
+        <span id="badge-text">Checking…</span>
+      </span>
+    </div>
+
+    <p class="status-message" id="status-message">Loading status…</p>
+
+    <div class="divider"></div>
+
+    <div class="meta">
+      <div id="last-checked">Last checked: —</div>
+      <div style="margin-top:0.3rem;">
+        <a id="product-link" href="#" target="_blank">View product page ↗</a>
+      </div>
+    </div>
+
+    <div style="margin-top:2rem;">
+      <button id="test-btn" onclick="testAlert()">Test Alert</button>
+    </div>
+  </div>
+
+  <div class="connection">
+    <div class="connection-dot" id="conn-dot"></div>
+    <span id="conn-label">Connecting…</span>
+  </div>
+
+  <!-- Web Audio API chime (no file needed) -->
+  <script>
+    let lastAvailable = null;
+
+    function playChime() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+        notes.forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          const start = ctx.currentTime + i * 0.18;
+          gain.gain.setValueAtTime(0, start);
+          gain.gain.linearRampToValueAtTime(0.3, start + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.6);
+          osc.start(start);
+          osc.stop(start + 0.6);
+        });
+      } catch (e) {
+        console.warn('Audio not available:', e);
+      }
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleString(undefined, {
+        month: 'short', day: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    function applyStatus(data) {
+      const orb = document.getElementById('orb');
+      const badge = document.getElementById('status-badge');
+      const badgeText = document.getElementById('badge-text');
+      const message = document.getElementById('status-message');
+      const lastChecked = document.getElementById('last-checked');
+      const productName = document.getElementById('product-name');
+      const productLink = document.getElementById('product-link');
+
+      if (data.productName) productName.textContent = data.productName;
+      if (data.productUrl)  productLink.href = data.productUrl;
+
+      lastChecked.textContent = `Last checked: ${formatDate(data.lastChecked)}`;
+      message.textContent = data.message || '';
+
+      const isError = data.message && (data.message.includes('failed') || data.message.includes('changed'));
+
+      if (data.available) {
+        orb.className = 'orb available';
+        orb.textContent = '🥃';
+        badge.className = 'status-badge available';
+        badgeText.textContent = 'Available';
+
+        // Show full-screen alert and play chime if this is a NEW available state
+        if (lastAvailable === false) {
+          playChime();
+          document.getElementById('alert-product-name').textContent = data.productName || '';
+          document.getElementById('alert-link').href = data.productUrl || '#';
+          document.getElementById('alert-banner').classList.add('show');
+        }
+      } else if (isError) {
+        orb.className = 'orb error';
+        orb.textContent = '⚠️';
+        badge.className = 'status-badge error';
+        badgeText.textContent = 'Warning';
+      } else {
+        orb.className = 'orb unavailable';
+        orb.textContent = '🥃';
+        badge.className = 'status-badge unavailable';
+        badgeText.textContent = 'Unavailable';
+      }
+
+      lastAvailable = data.available;
+    }
+
+    // ── SSE connection ────────────────────────────────────────────────────────
+    function connect() {
+      const dot = document.getElementById('conn-dot');
+      const label = document.getElementById('conn-label');
+
+      const es = new EventSource('/events');
+
+      es.onopen = () => {
+        dot.classList.add('live');
+        label.textContent = 'Live';
+      };
+
+      es.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          applyStatus(data);
+        } catch {}
+      };
+
+      es.onerror = () => {
+        dot.classList.remove('live');
+        label.textContent = 'Reconnecting…';
+        es.close();
+        setTimeout(connect, 5000);
+      };
+    }
+
+    function testAlert() {
+      const productName = document.getElementById('product-name').textContent;
+      const productUrl  = document.getElementById('product-link').href;
+      playChime();
+      document.getElementById('alert-product-name').textContent = productName;
+      document.getElementById('alert-link').href = productUrl;
+      document.getElementById('alert-banner').classList.add('show');
+    }
+
+    connect();
+  </script>
+</body>
+</html>
