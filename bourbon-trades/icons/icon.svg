@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2416"/>
+      <stop offset="1" stop-color="#1a100a"/>
+    </linearGradient>
+    <linearGradient id="liq" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f0a24a"/>
+      <stop offset="1" stop-color="#b4581f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- rocks glass -->
+  <path d="M150 170 L362 170 L344 392 Q342 412 322 412 L190 412 Q170 412 168 392 Z" fill="#ffffff" fill-opacity="0.10" stroke="#f3e2cc" stroke-width="12" stroke-linejoin="round"/>
+  <path d="M160 268 L352 268 L344 390 Q343 402 330 402 L182 402 Q169 402 168 390 Z" fill="url(#liq)"/>
+  <rect x="214" y="222" width="64" height="64" rx="10" fill="#ffffff" fill-opacity="0.35" transform="rotate(-12 246 254)"/>
+  <!-- trade arrows -->
+  <path d="M168 112 H330 M300 84 L332 112 L300 140" fill="none" stroke="#f0a24a" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
