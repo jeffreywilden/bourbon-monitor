@@ -7,7 +7,7 @@
     sound: $('sound'), start: $('start'), log: $('log'), logCount: $('log-count'), clearLog: $('clear-log'),
     hud: $('hud'), hudTitle: $('hud-title'), hudTimer: $('hud-timer'), leaders: $('leaders'),
     countdown: $('countdown'), costumes: $('costumes'), hudChanges: $('hud-changes'), banner: $('banner'), reveal: $('reveal'), winnerName: $('winner-name'), winnerMeta: $('winner-meta'),
-    again: $('again'), remove: $('remove'), edit: $('edit'), fs: $('fs'),
+    again: $('again'), shuffles: $('shuffles'), shufVal: $('shuf-val'), remove: $('remove'), edit: $('edit'), fs: $('fs'),
   };
 
   const store = {
@@ -24,11 +24,13 @@
   let lanes = 0;          // lane count (0 = open-water scatter for big fields)
   let plan = null;
   let winner = -1;
-  let state = 'setup';    // setup | countdown | racing | reveal
+  let state = 'setup';    // setup | shuffling | countdown | racing | reveal
   let T = 15;             // race seconds
   let raceLen = 3200;     // world units, start line to finish line
   let raceStart = 0, revealStart = 0, nextQuack = 0, lastHud = 0;
   let confetti = [];
+  const SHUFFLE_MS = 900;  // one shuffle's swim to new spots
+  let shuffleT0 = 0, shuffleToken = 0;
   let leadIdx = -1, leadCand = -1, leadCandSince = 0, leadChanges = 0, stretchShown = false;
   let log = store.get('log', []);
   const cam = { x: 0, y: 540, zoom: 1 };
@@ -36,13 +38,14 @@
   let namedAll = true; // every duck shows its name (fields up to DR.ALL_NAMES_MAX)
 
   // ---------- Settings / persistence ----------
-  const settings = Object.assign({ title: '', dupes: false, length: 30, bg: 'river', sound: true, costumes: 'auto' }, store.get('settings', {}));
+  const settings = Object.assign({ title: '', dupes: false, length: 30, bg: 'river', sound: true, costumes: 'auto', shuffles: 0 }, store.get('settings', {}));
   el.names.value = store.get('names', '');
   el.title.value = settings.title;
   el.dupes.checked = settings.dupes;
   el.length.value = settings.length;
   el.bg.value = settings.bg;
   el.sound.checked = settings.sound;
+  el.shuffles.value = settings.shuffles;
 
   // Costume picker: "Auto" follows the calendar.
   const autoTheme = () => DR.themeForDate(new Date());
@@ -65,7 +68,7 @@
   function saveSettings() {
     Object.assign(settings, {
       title: el.title.value.trim(), dupes: el.dupes.checked, length: +el.length.value,
-      bg: el.bg.value, sound: el.sound.checked, costumes: el.costumes.value,
+      bg: el.bg.value, sound: el.sound.checked, costumes: el.costumes.value, shuffles: +el.shuffles.value,
     });
     store.set('settings', settings);
   }
@@ -92,57 +95,63 @@
     layoutDucks();
   }
 
+  // Build the ducks (costumes, sizes, name tags), then put them in their starting spots.
   function layoutDucks() {
     const n = entries.length;
     lanes = n > 0 && n <= 12 ? n : 0;
     namedAll = n <= DR.ALL_NAMES_MAX;
     const sprites = DR.dealCostumes(currentTheme(), n);
     ducks = entries.map((name, i) => ({ name, x: 0, y: 0, size: 0, offset: 8, ph: Math.random() * 10, spr: sprites[i] }));
+    let size, fs, maxChars;
+    if (lanes) { size = Math.min(190, ((BAND_BOT - BAND_TOP) / lanes) * 1.45); fs = Math.max(18, Math.min(34, size * 0.3)); maxChars = 22; }
+    else if (namedAll) { size = Math.max(34, Math.min(72, 150 * Math.sqrt(8 / n))); fs = Math.max(16, Math.min(26, size * 0.42)); maxChars = 18; }
+    else { size = Math.max(26, Math.min(72, 150 * Math.sqrt(8 / n))); fs = 18; maxChars = 18; }
+    for (const d of ducks) { d.size = size; DR.sizeTag(d, fs, maxChars); }
+    placeDucks(randomOrder(n));
+    for (const d of ducks) d.x = START_X - d.offset;
+  }
 
+  function randomOrder(n) {
+    const a = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // Give each duck its starting spot (d.y and d.offset behind the line), filling
+  // spots in the order given. Shuffling calls this again with a new order.
+  function placeDucks(seq) {
+    if (!ducks.length) return;
+    const size = ducks[0].size;
     if (lanes) {
       // One lane per duck.
       const lh = (BAND_BOT - BAND_TOP) / lanes;
-      const size = Math.min(190, lh * 1.45);
-      ducks.forEach((d, i) => {
-        d.size = size;
-        d.y = BAND_TOP + (i + 0.86) * lh;
-        DR.sizeTag(d, Math.max(18, Math.min(34, size * 0.3)), 22);
-      });
+      seq.forEach((i, k) => { ducks[i].y = BAND_TOP + (k + 0.86) * lh; ducks[i].offset = 8; });
     } else if (namedAll) {
       // Rows of ducks lined up behind the start line, spaced so no name tags overlap.
-      const size = Math.max(34, Math.min(72, 150 * Math.sqrt(8 / n)));
       const rowH = size * 1.2;
       const rows = Math.max(1, Math.floor((BAND_BOT - BAND_TOP - size * 0.9) / rowH) + 1);
-      const fs = Math.max(16, Math.min(26, size * 0.42));
       const rowX = new Array(rows).fill(8);
-      const shuffled = ducks.map((_, i) => i);
-      for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-      }
-      shuffled.forEach((i, k) => {
+      seq.forEach((i, k) => {
         const d = ducks[i];
         // fill the shortest row next, so rows stay even
         let r = 0;
         for (let q = 1; q < rows; q++) if (rowX[q] < rowX[r]) r = q;
         if (k < rows) r = k;
-        d.size = size;
         d.y = BAND_TOP + size * 0.9 + r * rowH;
-        DR.sizeTag(d, fs, 18);
         d.offset = rowX[r];
         rowX[r] += size + d.tw + 18;
       });
     } else {
       // Huge fields: open water, only the leaders are named.
-      const size = Math.max(26, Math.min(72, 150 * Math.sqrt(8 / n)));
       for (const d of ducks) {
-        d.size = size;
         d.y = BAND_TOP + size * 0.75 + Math.random() * (BAND_BOT - BAND_TOP - size * 0.75);
         d.offset = Math.random() * size * 0.6 + 8;
-        DR.sizeTag(d, 18, 18);
       }
     }
-    for (const d of ducks) d.x = START_X - d.offset;
+    for (const d of ducks) d.slot = null; // name tags pick fresh spots
     order = ducks.map((_, i) => i).sort((a, b) => ducks[a].y - ducks[b].y);
 
     // Setup screen: start line near the right edge, the whole grid (tags too) clear of the setup panel.
@@ -158,7 +167,7 @@
 
   // ---------- Race flow ----------
   function startRace() {
-    if (state === 'countdown' || state === 'racing') return;
+    if (state === 'shuffling' || state === 'countdown' || state === 'racing') return;
     refreshEntries();
     const n = entries.length;
     if (!n) return;
@@ -167,8 +176,6 @@
 
     T = +el.length.value;
     raceLen = Math.max(3200, 700 * T);
-    winner = DR.randomInt(n);           // fair pick happens here, before any animation
-    plan = DR.planRace(n, winner, { T, raceLen });
     resetPositions();
     confetti = [];
     cam.x = idleCam.x; cam.y = 540; cam.zoom = idleCam.zoom;
@@ -179,10 +186,45 @@
     el.stage.classList.add('racing');
     el.hudTitle.textContent = settings.title || '';
     el.hudTimer.textContent = `${T.toFixed(1)}s`;
-    renderLeaders(true);
+    el.leaders.innerHTML = '';
     leadIdx = leadCand = -1; leadChanges = 0; stretchShown = false;
     el.hudChanges.textContent = '';
     el.banner.classList.remove('show');
+
+    const shuffles = +el.shuffles.value;
+    if (shuffles > 0 && n > 1) runShuffles(shuffles);
+    else beginCountdown();
+  }
+
+  // Swap every duck into a new random spot, `total` times, then start the countdown.
+  function runShuffles(total) {
+    state = 'shuffling';
+    const token = ++shuffleToken;
+    const span = el.countdown.querySelector('span');
+    span.classList.add('small');
+    el.countdown.classList.remove('hidden');
+    let k = 0;
+    const step = () => {
+      if (state !== 'shuffling' || token !== shuffleToken) return;
+      if (k === total) { span.classList.remove('small'); beginCountdown(); return; }
+      k++;
+      span.textContent = `Shuffle ${k} of ${total}`;
+      span.classList.remove('pop'); void span.offsetWidth; span.classList.add('pop');
+      DR.sound.splash();
+      for (const d of ducks) { d.fx = d.x; d.fy = d.y; }
+      placeDucks(randomOrder(ducks.length));
+      for (const d of ducks) { d.tx = START_X - d.offset; d.ty = d.y; d.y = d.fy; }
+      shuffleT0 = performance.now();
+      setTimeout(step, SHUFFLE_MS + 250);
+    };
+    step();
+  }
+
+  function beginCountdown() {
+    const n = entries.length;
+    winner = DR.randomInt(n);           // fair pick happens here, after any shuffles and before the race
+    plan = DR.planRace(n, winner, { T, raceLen });
+    renderLeaders(true);
 
     state = 'countdown';
     const steps = ['3', '2', '1', 'GO!'];
@@ -393,6 +435,20 @@
       cam.x += (w.x - w.size * 0.5 - cam.x) * k;
       cam.y += (w.y + 150 / zoom - cam.y) * k;
       cam.zoom += (zoom - cam.zoom) * k;
+    } else if (state === 'shuffling') {
+      cam.x += (idleCam.x - cam.x) * k;
+      cam.y += (540 - cam.y) * k;
+      cam.zoom += (idleCam.zoom - cam.zoom) * k;
+      // every duck hops out of the water and swims to its new spot
+      const p = Math.min(1, (now - shuffleT0) / SHUFFLE_MS);
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const hop = Math.sin(Math.PI * p);
+      for (const d of ducks) {
+        if (d.tx === undefined) continue;
+        d.x = d.fx + (d.tx - d.fx) * e;
+        d.y = d.fy + (d.ty - d.fy) * e - hop * d.size * 0.5;
+      }
+      order.sort((a, b) => ducks[a].y - ducks[b].y);
     } else if (state === 'setup') {
       cam.x += (idleCam.x - cam.x) * k;
       cam.y += (540 - cam.y) * k;
@@ -411,7 +467,7 @@
     renderer.render({
       t: now / 1000, cam, bg: el.bg.value, ducks, order,
       startX: START_X, finishX: START_X + raceLen, lanes, bandTop: BAND_TOP, bandBot: BAND_BOT,
-      tags, winner: state === 'reveal' ? winner : -1, confetti,
+      tags, fixedTags: lanes > 0 || state === 'shuffling', winner: state === 'reveal' ? winner : -1, confetti,
     });
     requestAnimationFrame(frame);
   }
@@ -441,6 +497,9 @@
     ducks.forEach((d, i) => { d.spr = sprites[i]; });
   });
   el.length.addEventListener('input', () => { el.lenVal.textContent = `${el.length.value} s`; saveSettings(); });
+  const shufLabel = () => { const v = +el.shuffles.value; el.shufVal.textContent = v === 0 ? 'Off' : `${v} time${v === 1 ? '' : 's'}`; };
+  el.shuffles.addEventListener('input', () => { shufLabel(); saveSettings(); });
+  shufLabel();
   el.sound.addEventListener('change', () => { DR.sound.setEnabled(el.sound.checked); saveSettings(); });
   el.start.addEventListener('click', startRace);
   el.again.addEventListener('click', () => { state = 'setup'; startRace(); });

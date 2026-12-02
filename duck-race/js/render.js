@@ -279,7 +279,7 @@ window.DR = window.DR || {};
         cands[3] = [d.x - sz * 0.5, d.y - sz * 1.05 - h / 2]; cands[4] = [d.x + 8 + w / 2, by]; cands[5] = [bx - w - 8, by];
         cands[6] = [bx, by - h * 1.9]; cands[7] = [bx, by + h * 1.9];
         let best = 0, bestA = Infinity, bestR = null;
-        const tryOrder = d.slot != null ? [d.slot, 0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
+        const tryOrder = s.fixedTags ? [0] : d.slot != null ? [d.slot, 0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
         for (const c of tryOrder) {
           const [cx, cy] = cands[c];
           const r = { x0: cx - w / 2 - 3, x1: cx + w / 2 + 3, y0: cy - h / 2 - 1, y1: cy + h / 2 + 1 };

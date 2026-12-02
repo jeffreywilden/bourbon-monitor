@@ -6,6 +6,7 @@ No install, no build: open `index.html` in a browser (or serve the folder) and s
 ## Use
 1. Paste entrant names, one per line. The list is saved in the browser.
 2. Choose a race length (5–120 s), costumes, an optional giveaway title, the background (river or green screen) and sound.
+   Optionally set **Shuffle ducks before the race** (0–10 times): after you press Start, the ducks hop into new random spots that many times before the countdown.
 3. Press **Start race** or **Space**. A 3-2-1 countdown, then the race.
 4. When the winner is revealed:
    - **Remove winner & race again**: for several prizes. It removes every entry with that name and starts the next race.
@@ -48,8 +49,12 @@ The race is scripted to stay close and keep swinging:
 - A "Final stretch!" banner appears at 80% of the race.
 
 ## Fairness
-The winner is drawn **before** the race starts, using `crypto.getRandomValues` with rejection sampling (`js/rng.js`). Every entry has exactly 1/N odds. The animation (`js/choreo.js`) then acts out that result, so the race always ends exactly on time and the winner always crosses the line first.
+The winner is drawn **after any shuffles and before** the race starts, using `crypto.getRandomValues` with rejection sampling (`js/rng.js`). Every entry has exactly 1/N odds. The animation (`js/choreo.js`) then acts out that result, so the race always ends exactly on time and the winner always crosses the line first.
 
 By default, duplicate names are merged into one entry (case-insensitive). Tick **Duplicate names count as extra entries** to give one entry per line instead.
 
 Every winner is recorded under **Winners this session** with the time, entry count and title.
+
+## Sound credit
+
+The duck quack (`sounds/quack.wav`) is trimmed from "Duck Quack" by iedurodrigues on Pixabay, used under the Pixabay Content License. The countdown beeps, splash and fanfare are generated in the browser. If the recording can't load, the app falls back to a generated quack.

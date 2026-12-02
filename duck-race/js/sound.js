@@ -1,18 +1,61 @@
-// Sound effects made with Web Audio. No audio files needed.
+// Sound effects. The quack is a real recording (sounds/quack.wav); the rest is made with Web Audio.
 window.DR = window.DR || {};
 
 DR.sound = (function () {
   let ctx = null;
   let enabled = true;
 
+  // Real quack recording (sounds/quack.wav). Served from a web address, it's
+  // decoded for Web Audio. Opened as a local file, the browser blocks that, so
+  // an <audio> element plays it instead. With neither, a generated quack is used.
+  const QUACK_URL = 'sounds/quack.wav';
+  let quackBytes = null, quackBuffer = null, quackEl = null;
+  fetch(QUACK_URL).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+    .then((b) => { quackBytes = b; if (ctx) decodeQuack(); })
+    .catch(() => {
+      const a = new Audio(QUACK_URL);
+      a.preload = 'auto';
+      a.addEventListener('canplaythrough', () => { quackEl = a; }, { once: true });
+    });
+  function decodeQuack() {
+    if (!quackBytes || quackBuffer) return;
+    const bytes = quackBytes;
+    quackBytes = null;
+    ctx.decodeAudioData(bytes).then((buf) => { quackBuffer = buf; }).catch(() => {});
+  }
+
   function ac() {
     if (!ctx) {
       const C = window.AudioContext || window.webkitAudioContext;
       if (!C) return null;
       ctx = new C();
+      decodeQuack();
     }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
+  }
+
+  // One recorded quack, at a slightly random pitch so repeats sound like different ducks.
+  function playRecorded(c, when, rate) {
+    if (quackBuffer && c) {
+      const src = c.createBufferSource();
+      const g = c.createGain();
+      src.buffer = quackBuffer;
+      src.playbackRate.value = rate;
+      g.gain.value = 0.8;
+      src.connect(g).connect(c.destination);
+      src.start(c.currentTime + when);
+      return true;
+    }
+    if (quackEl) {
+      const a = quackEl.cloneNode();
+      a.preservesPitch = false;
+      a.playbackRate = rate;
+      a.volume = 0.8;
+      setTimeout(() => a.play().catch(() => {}), when * 1000);
+      return true;
+    }
+    return false;
   }
 
   function tone(freq, dur, type, vol, when, slideTo) {
@@ -54,11 +97,17 @@ DR.sound = (function () {
     unlock() { ac(); },
     setEnabled(v) { enabled = !!v; },
     quack() {
-      const c = enabled && ac();
-      if (!c) return;
+      if (!enabled) return;
+      const c = ac();
       const p = 0.85 + Math.random() * 0.35;
+      const twice = Math.random() < 0.5;
+      if (playRecorded(c, 0, p)) {
+        if (twice) playRecorded(c, 0.28, p * 0.97);
+        return;
+      }
+      if (!c) return;
       quackOnce(c, c.currentTime, p);
-      if (Math.random() < 0.6) quackOnce(c, c.currentTime + 0.2, p * 0.97);
+      if (twice) quackOnce(c, c.currentTime + 0.2, p * 0.97);
     },
     beep(go) {
       tone(go ? 880 : 523, go ? 0.5 : 0.2, 'square', 0.1);
