@@ -186,7 +186,7 @@
     el.stage.classList.add('racing');
     el.hudTitle.textContent = settings.title || '';
     el.hudTimer.textContent = `${T.toFixed(1)}s`;
-    el.leaders.innerHTML = '';
+    buildStandings();
     leadIdx = leadCand = -1; leadChanges = 0; stretchShown = false;
     el.hudChanges.textContent = '';
     el.banner.classList.remove('show');
@@ -240,6 +240,7 @@
           DR.sound.splash();
           state = 'racing';
           raceStart = performance.now();
+          el.leaders.classList.add('on');
           nextQuack = raceStart + 700;
           setTimeout(() => el.countdown.classList.add('hidden'), 600);
         }
@@ -334,20 +335,75 @@
     return top;
   }
 
-  function renderLeaders(force) {
-    const now = performance.now();
-    if (!force && now - lastHud < 180) return;
-    lastHud = now;
-    let top = topIndices(Math.min(5, ducks.length));
-    if (state === 'reveal' && winner >= 0) top = [winner, ...top.filter((i) => i !== winner)].slice(0, 5);
+  // ---------- Standings: every duck's place, live ----------
+  // Up to DR.ALL_NAMES_MAX ducks are all listed, in 1–3 columns sized to fit
+  // the screen; bigger fields list that many from the front. Each duck keeps its
+  // own row, which glides to its new place as the order changes.
+  const stand = { rows: new Map(), more: null, shown: 0, cols: 1, perCol: 1, rowH: 40, colW: 340, width: 0 };
+
+  function buildStandings() {
+    const n = ducks.length;
+    const shown = Math.min(n, DR.ALL_NAMES_MAX);
+    const cols = shown <= 25 ? 1 : shown <= 100 ? 2 : 3;
+    const perCol = Math.ceil(shown / cols);
+    const extra = n > shown ? 34 : 0;
+    const rowH = Math.min(40, (1080 - 64 - 28 - extra) / perCol);
+    const colW = cols === 1 ? 340 : cols === 2 ? 215 : 185;
+    Object.assign(stand, { shown, cols, perCol, rowH, colW, width: cols * colW + 32 });
+    stand.rows.clear();
     el.leaders.innerHTML = '';
-    for (const i of top) {
+    el.leaders.classList.remove('on');
+    el.leaders.style.width = `${cols * colW}px`;
+    el.leaders.style.height = `${perCol * rowH + extra}px`;
+    el.leaders.style.fontSize = `${Math.max(12, Math.min(24, rowH * 0.6)).toFixed(1)}px`;
+    el.leaders.style.setProperty('--row', `${rowH}px`);
+    el.leaders.style.setProperty('--col', `${colW - 10}px`);
+    stand.more = null;
+    if (extra) {
+      stand.more = document.createElement('li');
+      stand.more.className = 'more';
+      stand.more.textContent = `+ ${(n - shown).toLocaleString()} more ducks`;
+      el.leaders.appendChild(stand.more);
+    }
+  }
+
+  function standRow(i) {
+    let r = stand.rows.get(i);
+    if (!r) {
       const li = document.createElement('li');
+      const b = document.createElement('b');
       const s = document.createElement('span');
       s.textContent = ducks[i].name;
-      li.appendChild(s);
+      li.append(b, s);
       el.leaders.appendChild(li);
+      r = { li, b, rank: -1, cls: '' };
+      stand.rows.set(i, r);
     }
+    return r;
+  }
+
+  function renderLeaders(force) {
+    const now = performance.now();
+    if (!force && now - lastHud < (ducks.length > 25 ? 600 : 400)) return;
+    lastHud = now;
+    if (!ducks.length) return;
+    let ranked = ducks.length > stand.shown ? topIndices(stand.shown) : byX().reverse();
+    if (state === 'reveal' && winner >= 0) ranked = [winner, ...ranked.filter((i) => i !== winner)].slice(0, stand.shown);
+    const seen = new Set();
+    ranked.forEach((i, rank) => {
+      const r = standRow(i);
+      seen.add(i);
+      if (r.rank !== rank) {
+        r.rank = rank;
+        r.b.textContent = rank + 1;
+        const c = Math.floor(rank / stand.perCol), row = rank % stand.perCol;
+        r.li.style.transform = `translate(${c * stand.colW}px, ${row * stand.rowH}px)`;
+      }
+      const cls = state === 'reveal' && i === winner ? 'win' : rank === 0 ? 'lead' : '';
+      if (r.cls !== cls) { r.cls = cls; r.li.className = cls; }
+      r.li.hidden = false;
+    });
+    for (const [i, r] of stand.rows) if (!seen.has(i)) { r.li.hidden = true; r.rank = -1; }
   }
 
   function renderLog() {
@@ -409,7 +465,8 @@
       const lead = ducks[li];
       trackLead(li, now, u);
       if (!stretchShown && u >= 0.8 && T >= 10) { stretchShown = true; showBanner('Final stretch!'); }
-      // Keep the leader near the right and, in named fields, the last duck's tag on screen.
+      // Keep the leader just left of the standings and, in named fields, the last duck's tag on screen.
+      const leadAt = 1920 - 24 - stand.width - 110; // leader's screen x
       let zoomTarget = 1;
       if (namedAll) {
         let trail = lead.x;
@@ -420,10 +477,10 @@
           const t = Math.min(usual, placed);
           if (t < trail) trail = t;
         }
-        zoomTarget = Math.max(0.6, Math.min(1, 1480 / Math.max(1, lead.x - trail)));
+        zoomTarget = Math.max(0.55, Math.min(1, (leadAt - 40) / Math.max(1, lead.x - trail)));
       }
       cam.zoom += (zoomTarget - cam.zoom) * k;
-      const target = Math.min(lead.x - 560 / cam.zoom, START_X + raceLen - 540 / cam.zoom);
+      const target = Math.min(lead.x - (leadAt - 960) / cam.zoom, START_X + raceLen - (leadAt - 980) / cam.zoom);
       cam.x += (target - cam.x) * k;
       el.hudTimer.textContent = `${Math.max(0, T * (1 - u)).toFixed(1)}s`;
       renderLeaders(false);

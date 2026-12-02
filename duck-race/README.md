@@ -39,7 +39,9 @@ Costumes are dealt without repeats, so in a race of up to 69 ducks every duck lo
 ## Names
 - Up to 12 entrants: lanes, one duck per lane.
 - 13–150 entrants: every duck shows its name. Ducks line up in rows behind the start line, name tags move aside so they don't cover each other, and the camera keeps the whole field on screen.
-- More than 150: open water, with names shown for the leading eight plus a live Top 5 board.
+- More than 150: open water, with names shown for the leading eight.
+
+A standings board on the right lists every duck in its current place and updates live (1 column up to 25 ducks, 2 up to 100, 3 up to 150). In fields over 150 it lists the front 150 and counts the rest.
 
 ## Suspense
 The race is scripted to stay close and keep swinging:

@@ -128,22 +128,31 @@ kbd { font: inherit; font-size: 18px; padding: 2px 10px; border-radius: 8px; bac
 }
 #costumes { flex: 1; }
 #leaders {
-  position: absolute; right: 40px; top: 32px; width: 380px;
-  margin: 0; padding: 16px 20px; list-style: none; counter-reset: pos;
-  background: rgba(10,40,70,.6); border-radius: 22px; color: #fff;
+  position: absolute; right: 24px; top: 32px;
+  margin: 0; padding: 14px 16px; list-style: none;
+  background: rgba(10,40,70,.62); border-radius: 22px; color: #fff;
+  opacity: 0; transition: opacity .5s;
 }
-#leaders:empty { display: none; }
+#leaders.on { opacity: 1; }
 #leaders li {
-  counter-increment: pos; display: flex; gap: 12px; align-items: center;
-  font-size: 26px; font-weight: 800; padding: 4px 0;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  position: absolute; left: 16px; top: 14px; width: var(--col); height: var(--row);
+  display: flex; gap: .4em; align-items: center;
+  font-weight: 800; white-space: nowrap;
+  transition: transform .25s ease; will-change: transform;
 }
-#leaders li::before {
-  content: counter(pos); flex: none; width: 36px; height: 36px; border-radius: 50%;
-  display: grid; place-items: center; font-size: 20px; background: rgba(255,255,255,.18);
+#leaders li[hidden] { display: none; }
+#leaders li b {
+  flex: none; min-width: 1.6em; height: 1.35em; padding: 0 .3em; border-radius: 99px;
+  display: grid; place-items: center; font-size: .8em; background: rgba(255,255,255,.18);
+  font-variant-numeric: tabular-nums;
 }
-#leaders li:first-child::before { background: #ffcf1f; color: #3b2a00; }
+#leaders li.lead b, #leaders li.win b { background: #ffcf1f; color: #3b2a00; }
+#leaders li.win { color: #ffcf1f; }
 #leaders li span { overflow: hidden; text-overflow: ellipsis; }
+#leaders li.more {
+  top: auto; bottom: 10px; height: auto; justify-content: center; width: calc(100% - 32px);
+  font-size: 18px; opacity: .8; transition: none;
+}
 
 /* ---------- Countdown ---------- */
 #countdown { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
