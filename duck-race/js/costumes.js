@@ -572,13 +572,23 @@ window.DR = window.DR || {};
     fall: { label: 'Fall', hat: ['beanieOrange', 'beanieMaroon', 'strawRed', 'cowboyBrown', 'beretBrown', 'capOrange'], neck: ['scarfBG', 'scarfRO', 'scarfGOld', 'bandanaOrange'], face: ['roundBrown'] },
     halloween: { label: 'Halloween', hat: ['witchPurple', 'witchGreen', 'pumpkin', 'devil', 'pirate', 'catBlack'], neck: ['capeRed', 'capePurple', 'tieOrange', 'tiePurple'], face: ['fangs', 'eyePatch'] },
     thanksgiving: { label: 'Thanksgiving', hat: ['pilgrim', 'pilgrimBrown', 'beanieOrange', 'chef', 'strawRed'], neck: ['scarfBG', 'tieBrown', 'tieOrange', 'bib'], face: ['mustacheBrown'], back: ['turkey'] },
+    random: { label: 'Random: all seasons', mix: true },
     none: { label: 'No costumes', hat: [], neck: [], face: [] },
   };
 
   // Every hat x neck x face (x back) combination, each slot allowing "none".
   // The all-empty combination (a plain duck) is left out unless the theme is "none".
+  // "Random" pools every season's combinations, so each duck can come from any season.
   DR.costumeCombos = function (theme) {
     const t = DR.THEMES[theme] || DR.THEMES.none;
+    if (t.mix) {
+      const all = new Set();
+      for (const [k, other] of Object.entries(DR.THEMES)) {
+        if (other.mix || k === 'none') continue;
+        for (const c of DR.costumeCombos(k)) all.add(c);
+      }
+      return [...all];
+    }
     const slots = ['hat', 'neck', 'face', 'back'].map((k) => [''].concat(t[k] || []));
     let combos = [[]];
     for (const opts of slots) combos = combos.flatMap((c) => opts.map((o) => c.concat(o)));

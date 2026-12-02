@@ -16,7 +16,7 @@ No install, no build: open `index.html` in a browser (or serve the folder) and s
 Keys: `Space` start · `F` fullscreen · `Esc` back to setup from the winner screen.
 
 ## Seasonal costumes
-With **Costumes: Auto**, the ducks dress for the date: Christmas (Dec 1–26), New Year's, Winter, Valentine's Day, St. Patrick's Day, Spring, Summer, Fourth of July, Fall, Halloween and Thanksgiving. You can also pick a season by hand, or choose **No costumes**.
+With **Costumes: Auto**, the ducks dress for the date: Christmas (Dec 1–26), New Year's, Winter, Valentine's Day, St. Patrick's Day, Spring, Summer, Fourth of July, Fall, Halloween and Thanksgiving. You can also pick a season by hand, choose **Random: all seasons** (each duck gets a costume from any season), or choose **No costumes**.
 
 Each costume is a mix of a hat, something around the neck and something on the face (plus a turkey tail for Thanksgiving), any of which can be left off. Every combination counts as its own costume, so each season has at least 69:
 
@@ -33,6 +33,7 @@ Each costume is a mix of a hat, something around the neck and something on the f
 | Fall | 69 |
 | Halloween | 104 |
 | Thanksgiving | 119 |
+| Random: all seasons | 1,117 |
 
 Costumes are dealt without repeats, so in a race of up to 69 ducks every duck looks different. Pieces and season lists are in `js/costumes.js`.
 
