@@ -1,0 +1,36 @@
+# Duck Race Giveaway
+
+A fast, clean duck race for picking giveaway winners live on stream.
+No install, no build: open `index.html` in a browser (or serve the folder) and screen-share it or add it as a Browser/Window source in OBS.
+
+## Use
+1. Paste entrant names, one per line. The list is saved in the browser.
+2. Choose a race length (5–120 s), costumes, an optional giveaway title, the background (river or green screen) and sound.
+3. Press **Start race** or **Space**. A 3-2-1 countdown, then the race.
+4. When the winner is revealed:
+   - **Remove winner & race again**: for several prizes. It removes every entry with that name and starts the next race.
+   - **Race again**: runs again with the same list.
+   - **Edit entrants**: goes back to the setup panel.
+
+Keys: `Space` start · `F` fullscreen · `Esc` back to setup from the winner screen.
+
+## Seasonal costumes
+With **Costumes: Auto**, the ducks dress for the date: Christmas (Dec 1–26), New Year's, Winter, Valentine's Day, St. Patrick's Day, Spring, Summer, Fourth of July, Fall, Halloween and Thanksgiving. Each duck gets a random outfit from that season's set, such as Santa hats, elf hats, reindeer antlers and scarves for Christmas. You can also pick a season by hand, or choose **No costumes**. Outfits are in `js/costumes.js`.
+
+## Suspense
+The race is scripted to stay close and keep swinging:
+- The lead changes hands every few seconds among the front-runners. A 90-second race usually has 25–35 lead changes, and the HUD counts them.
+- The real winner hangs back in the pack, then surges through the field in the final stretch. It takes the lead only in the last few seconds, often in a photo finish.
+- Other back-markers also make late charges, so a late surge doesn't give the result away.
+- A "Final stretch!" banner appears at 80% of the race.
+
+## Fairness
+The winner is drawn **before** the race starts, using `crypto.getRandomValues` with rejection sampling (`js/rng.js`). Every entry has exactly 1/N odds. The animation (`js/choreo.js`) then acts out that result, so the race always ends exactly on time and the winner always crosses the line first.
+
+By default, duplicate names are merged into one entry (case-insensitive). Tick **Duplicate names count as extra entries** to give one entry per line instead.
+
+Every winner is recorded under **Winners this session** with the time, entry count and title.
+
+## Big giveaways
+- Up to 12 entrants: lanes, with every duck named.
+- More than 12: open water. Hundreds or thousands of ducks race, the leading eight are named, and a live Top 5 board stays on screen.

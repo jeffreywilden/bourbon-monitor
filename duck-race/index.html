@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duck Race Giveaway</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦆</text></svg>">
+  <link rel="stylesheet" href="css/race.css">
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas" width="1920" height="1080"></canvas>
+
+    <div id="hud" class="hidden">
+      <div id="hud-title"></div>
+      <div id="hud-timer"></div>
+      <div id="hud-changes"></div>
+      <div id="banner"></div>
+      <ol id="leaders"></ol>
+    </div>
+
+    <div id="countdown" class="hidden"><span></span></div>
+
+    <aside id="setup">
+      <h1><span class="duck">🦆</span> Duck Race</h1>
+
+      <label class="field">
+        <span class="lbl">Giveaway title <em>(optional)</em></span>
+        <input id="title" type="text" maxlength="60" placeholder="e.g. Holiday Bottle Giveaway">
+      </label>
+
+      <label class="field grow">
+        <span class="lbl">Entrants <span id="count" class="pill">0 entries</span></span>
+        <textarea id="names" spellcheck="false" placeholder="Paste names here, one per line"></textarea>
+      </label>
+
+      <label class="check">
+        <input id="dupes" type="checkbox">
+        <span>Duplicate names count as extra entries</span>
+      </label>
+
+      <label class="field">
+        <span class="lbl">Race length <span id="len-val" class="pill">30 s</span></span>
+        <input id="length" type="range" min="5" max="120" step="1" value="30">
+      </label>
+
+      <label class="field inline">
+        <span class="lbl">Costumes</span>
+        <select id="costumes"></select>
+      </label>
+
+      <div class="row">
+        <label class="field inline">
+          <span class="lbl">Background</span>
+          <select id="bg">
+            <option value="river">River</option>
+            <option value="green">Green screen</option>
+          </select>
+        </label>
+        <label class="check">
+          <input id="sound" type="checkbox" checked>
+          <span>Sound</span>
+        </label>
+      </div>
+
+      <button id="start" class="btn primary big" disabled>Start race <kbd>Space</kbd></button>
+
+      <details id="log-wrap">
+        <summary>Winners this session (<span id="log-count">0</span>)</summary>
+        <ol id="log"></ol>
+        <button id="clear-log" class="btn link" type="button">Clear list</button>
+      </details>
+    </aside>
+
+    <div id="reveal" class="hidden">
+      <div class="card">
+        <div class="eyebrow">🏆 Winner</div>
+        <div id="winner-name"></div>
+        <div id="winner-meta"></div>
+        <div class="actions">
+          <button id="remove" class="btn primary">Remove winner &amp; race again</button>
+          <button id="again" class="btn">Race again</button>
+          <button id="edit" class="btn">Edit entrants</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="fs" class="btn icon" title="Fullscreen (F)" aria-label="Toggle fullscreen">⛶</button>
+  </div>
+
+  <script src="js/rng.js"></script>
+  <script src="js/choreo.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/costumes.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

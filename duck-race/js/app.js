@@ -1,0 +1,411 @@
+// App controller: setup form, race state machine, camera, HUD, reveal, persistence.
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const el = {
+    stage: $('stage'), canvas: $('canvas'), setup: $('setup'), title: $('title'), names: $('names'),
+    count: $('count'), dupes: $('dupes'), length: $('length'), lenVal: $('len-val'), bg: $('bg'),
+    sound: $('sound'), start: $('start'), log: $('log'), logCount: $('log-count'), clearLog: $('clear-log'),
+    hud: $('hud'), hudTitle: $('hud-title'), hudTimer: $('hud-timer'), leaders: $('leaders'),
+    countdown: $('countdown'), costumes: $('costumes'), hudChanges: $('hud-changes'), banner: $('banner'), reveal: $('reveal'), winnerName: $('winner-name'), winnerMeta: $('winner-meta'),
+    again: $('again'), remove: $('remove'), edit: $('edit'), fs: $('fs'),
+  };
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('duckrace.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('duckrace.' + k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
+  };
+
+  const { BAND_TOP, BAND_BOT, START_X } = DR.LAYOUT;
+  const renderer = new DR.Renderer(el.canvas);
+
+  let entries = [];       // names, one per duck
+  let ducks = [];         // { name, x, y, size, ph, offset }
+  let order = [];         // draw order (by y)
+  let lanes = 0;          // lane count (0 = open-water scatter for big fields)
+  let plan = null;
+  let winner = -1;
+  let state = 'setup';    // setup | countdown | racing | reveal
+  let T = 15;             // race seconds
+  let raceLen = 3200;     // world units, start line to finish line
+  let raceStart = 0, revealStart = 0, nextQuack = 0, lastHud = 0;
+  let confetti = [];
+  let leadIdx = -1, leadCand = -1, leadCandSince = 0, leadChanges = 0, stretchShown = false;
+  let log = store.get('log', []);
+  const cam = { x: 0, y: 540, zoom: 1 };
+  const IDLE_CAM_X = START_X + 60;
+
+  // ---------- Settings / persistence ----------
+  const settings = Object.assign({ title: '', dupes: false, length: 30, bg: 'river', sound: true, costumes: 'auto' }, store.get('settings', {}));
+  el.names.value = store.get('names', '');
+  el.title.value = settings.title;
+  el.dupes.checked = settings.dupes;
+  el.length.value = settings.length;
+  el.bg.value = settings.bg;
+  el.sound.checked = settings.sound;
+
+  // Costume picker: "Auto" follows the calendar.
+  const autoTheme = () => DR.themeForDate(new Date());
+  (function fillCostumes() {
+    const auto = document.createElement('option');
+    auto.value = 'auto';
+    auto.textContent = `Auto: ${DR.THEMES[autoTheme()].label}`;
+    el.costumes.appendChild(auto);
+    for (const [key, t] of Object.entries(DR.THEMES)) {
+      const o = document.createElement('option');
+      o.value = key;
+      o.textContent = t.label;
+      el.costumes.appendChild(o);
+    }
+  })();
+  el.costumes.value = DR.THEMES[settings.costumes] || settings.costumes === 'auto' ? settings.costumes : 'auto';
+  const currentTheme = () => (el.costumes.value === 'auto' ? autoTheme() : el.costumes.value);
+  DR.sound.setEnabled(settings.sound);
+
+  function saveSettings() {
+    Object.assign(settings, {
+      title: el.title.value.trim(), dupes: el.dupes.checked, length: +el.length.value,
+      bg: el.bg.value, sound: el.sound.checked, costumes: el.costumes.value,
+    });
+    store.set('settings', settings);
+  }
+
+  // ---------- Entrants ----------
+  function parseEntries() {
+    const lines = el.names.value.split(/\r?\n/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean);
+    if (el.dupes.checked) return { list: lines, removed: 0 };
+    const seen = new Set();
+    const list = [];
+    for (const l of lines) {
+      const k = l.toLowerCase();
+      if (!seen.has(k)) { seen.add(k); list.push(l); }
+    }
+    return { list, removed: lines.length - list.length };
+  }
+
+  function refreshEntries() {
+    const { list, removed } = parseEntries();
+    entries = list;
+    const n = entries.length;
+    el.count.textContent = `${n.toLocaleString()} ${n === 1 ? 'entry' : 'entries'}` + (removed ? ` · ${removed} dupes removed` : '');
+    el.start.disabled = n === 0;
+    layoutDucks();
+  }
+
+  function layoutDucks() {
+    const n = entries.length;
+    lanes = n > 0 && n <= 12 ? n : 0;
+    const sprites = DR.costumeSprites(currentTheme());
+    ducks = entries.map((name, i) => {
+      let y, size;
+      if (lanes) {
+        const lh = (BAND_BOT - BAND_TOP) / lanes;
+        size = Math.min(190, lh * 1.45);
+        y = BAND_TOP + (i + 0.86) * lh;
+      } else {
+        size = Math.max(26, Math.min(72, 150 * Math.sqrt(8 / n)));
+        y = BAND_TOP + size * 0.75 + Math.random() * (BAND_BOT - BAND_TOP - size * 0.75);
+      }
+      const offset = lanes ? 8 : Math.random() * size * 0.6 + 8;
+      return { name, x: START_X - offset, y, size, ph: Math.random() * 10, offset, spr: DR.pickCostume(sprites) };
+    });
+    order = ducks.map((_, i) => i).sort((a, b) => ducks[a].y - ducks[b].y);
+  }
+
+  function resetPositions() {
+    for (const d of ducks) d.x = START_X - d.offset;
+  }
+
+  // ---------- Race flow ----------
+  function startRace() {
+    if (state === 'countdown' || state === 'racing') return;
+    refreshEntries();
+    const n = entries.length;
+    if (!n) return;
+    saveSettings();
+    DR.sound.unlock();
+
+    T = +el.length.value;
+    raceLen = Math.max(3200, 700 * T);
+    winner = DR.randomInt(n);           // fair pick happens here, before any animation
+    plan = DR.planRace(n, winner, { T, raceLen });
+    resetPositions();
+    confetti = [];
+    cam.x = IDLE_CAM_X; cam.y = 540; cam.zoom = 1;
+
+    el.setup.classList.add('away');
+    el.reveal.classList.add('hidden');
+    el.hud.classList.remove('hidden');
+    el.stage.classList.add('racing');
+    el.hudTitle.textContent = settings.title || '';
+    el.hudTimer.textContent = `${T.toFixed(1)}s`;
+    renderLeaders(true);
+    leadIdx = leadCand = -1; leadChanges = 0; stretchShown = false;
+    el.hudChanges.textContent = '';
+    el.banner.classList.remove('show');
+
+    state = 'countdown';
+    const steps = ['3', '2', '1', 'GO!'];
+    const span = el.countdown.querySelector('span');
+    el.countdown.classList.remove('hidden');
+    steps.forEach((txt, i) => {
+      setTimeout(() => {
+        if (state !== 'countdown') return;
+        span.textContent = txt;
+        span.classList.remove('pop'); void span.offsetWidth; span.classList.add('pop');
+        DR.sound.beep(i === 3);
+        if (i === 3) {
+          DR.sound.splash();
+          state = 'racing';
+          raceStart = performance.now();
+          nextQuack = raceStart + 700;
+          setTimeout(() => el.countdown.classList.add('hidden'), 600);
+        }
+      }, i * 650);
+    });
+  }
+
+  function finishRace(now) {
+    state = 'reveal';
+    revealStart = now;
+    DR.sound.fanfare();
+    burstConfetti();
+    const n = entries.length;
+    const name = entries[winner];
+    log.unshift({ name, n, title: settings.title, at: new Date().toISOString() });
+    store.set('log', log);
+    renderLog();
+    renderLeaders(true);
+    setTimeout(() => {
+      if (state !== 'reveal') return;
+      el.winnerName.textContent = name;
+      el.winnerMeta.textContent = [
+        settings.title,
+        `Entry #${(winner + 1).toLocaleString()} of ${n.toLocaleString()}`,
+        new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+      ].filter(Boolean).join('  ·  ');
+      el.reveal.classList.remove('hidden');
+    }, 1100);
+  }
+
+  function backToSetup() {
+    state = 'setup';
+    winner = -1;
+    confetti = [];
+    el.reveal.classList.add('hidden');
+    el.hud.classList.add('hidden');
+    el.countdown.classList.add('hidden');
+    el.stage.classList.remove('racing');
+    el.setup.classList.remove('away');
+    refreshEntries();
+  }
+
+  function removeWinnerAndRace() {
+    const gone = (entries[winner] || '').toLowerCase();
+    const kept = el.names.value.split(/\r?\n/).filter((l) => l.trim().replace(/\s+/g, ' ').toLowerCase() !== gone);
+    el.names.value = kept.join('\n');
+    store.set('names', el.names.value);
+    state = 'setup';
+    winner = -1;
+    refreshEntries();
+    if (entries.length) startRace(); else backToSetup();
+  }
+
+  // ---------- Lead changes & banner ----------
+  // A new leader has to hold the lead for 0.3 s to count, so near-ties don't flicker.
+  function trackLead(i, now, u) {
+    if (i === leadIdx) { leadCand = -1; return; }
+    if (i !== leadCand) { leadCand = i; leadCandSince = now; return; }
+    if (now - leadCandSince < 300) return;
+    const first = leadIdx < 0;
+    leadIdx = i;
+    leadCand = -1;
+    if (first || u < 0.05) return;
+    leadChanges++;
+    el.hudChanges.textContent = `${leadChanges} lead change${leadChanges === 1 ? '' : 's'}`;
+    el.hudChanges.classList.remove('bump'); void el.hudChanges.offsetWidth; el.hudChanges.classList.add('bump');
+    renderLeaders(true);
+  }
+
+  function showBanner(text) {
+    el.banner.textContent = text;
+    el.banner.classList.remove('show'); void el.banner.offsetWidth; el.banner.classList.add('show');
+    DR.sound.beep(false);
+  }
+
+  // ---------- HUD ----------
+  function topIndices(k) {
+    const top = [];
+    for (let i = 0; i < ducks.length; i++) {
+      const x = ducks[i].x;
+      if (top.length < k || x > ducks[top[top.length - 1]].x) {
+        let j = top.length < k ? top.length : k - 1;
+        top[j] = i;
+        while (j > 0 && ducks[top[j - 1]].x < x) { top[j] = top[j - 1]; top[j - 1] = i; j--; }
+      }
+    }
+    return top;
+  }
+
+  function renderLeaders(force) {
+    const now = performance.now();
+    if (!force && now - lastHud < 180) return;
+    lastHud = now;
+    let top = topIndices(Math.min(5, ducks.length));
+    if (state === 'reveal' && winner >= 0) top = [winner, ...top.filter((i) => i !== winner)].slice(0, 5);
+    el.leaders.innerHTML = '';
+    for (const i of top) {
+      const li = document.createElement('li');
+      const s = document.createElement('span');
+      s.textContent = ducks[i].name;
+      li.appendChild(s);
+      el.leaders.appendChild(li);
+    }
+  }
+
+  function renderLog() {
+    el.logCount.textContent = log.length;
+    el.log.innerHTML = '';
+    for (const e of log) {
+      const li = document.createElement('li');
+      li.textContent = e.name;
+      const sm = document.createElement('small');
+      const when = new Date(e.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      sm.textContent = `${when} · ${e.n} entries${e.title ? ' · ' + e.title : ''}`;
+      li.appendChild(sm);
+      el.log.appendChild(li);
+    }
+  }
+
+  // ---------- Confetti ----------
+  function burstConfetti() {
+    const colors = ['#ffcf1f', '#ff5a4e', '#3aa6dd', '#7cc46a', '#ffffff', '#ff8fd0'];
+    for (let i = 0; i < 260; i++) {
+      const fromLeft = i % 2 === 0;
+      confetti.push({
+        x: fromLeft ? -20 : 1940, y: 700 + Math.random() * 300,
+        vx: (fromLeft ? 1 : -1) * (500 + Math.random() * 900), vy: -900 - Math.random() * 900,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
+        w: 12 + Math.random() * 10, h: 18 + Math.random() * 12,
+        color: colors[i % colors.length],
+      });
+    }
+  }
+
+  function stepConfetti(dt) {
+    for (const p of confetti) {
+      p.vy += 1500 * dt;
+      p.vx *= 1 - 0.9 * dt;
+      p.vy = Math.min(p.vy, 420);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+    }
+    if (confetti.length && confetti.every((p) => p.y > 1150)) confetti = [];
+  }
+
+  // ---------- Main loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    const k = 1 - Math.exp(-dt * 5);
+
+    if (state === 'racing') {
+      const u = Math.min(1, (now - raceStart) / (T * 1000));
+      for (let i = 0; i < ducks.length; i++) {
+        const d = ducks[i];
+        const p = DR.posAt(plan, i, u);
+        d.x = START_X + p * raceLen - (1 - p) * d.offset;
+      }
+      const li = topIndices(1)[0];
+      const lead = ducks[li];
+      trackLead(li, now, u);
+      if (!stretchShown && u >= 0.8 && T >= 10) { stretchShown = true; showBanner('Final stretch!'); }
+      const target = Math.max(IDLE_CAM_X, Math.min(lead.x - 230, START_X + raceLen - 540));
+      cam.x += (target - cam.x) * k;
+      el.hudTimer.textContent = `${Math.max(0, T * (1 - u)).toFixed(1)}s`;
+      renderLeaders(false);
+      if (now > nextQuack) { DR.sound.quack(); nextQuack = now + 900 + Math.random() * 1600; }
+      if (u >= 1) finishRace(now);
+    } else if (state === 'reveal') {
+      const w = ducks[winner];
+      const zoom = Math.max(1.25, Math.min(5, 190 / w.size)); // winner ~190px on screen
+      cam.x += (w.x - w.size * 0.5 - cam.x) * k;
+      cam.y += (w.y + 150 / zoom - cam.y) * k;
+      cam.zoom += (zoom - cam.zoom) * k;
+    } else if (state === 'setup') {
+      cam.x += (IDLE_CAM_X - cam.x) * k;
+      cam.y += (540 - cam.y) * k;
+      cam.zoom += (1 - cam.zoom) * k;
+      for (const d of ducks) d.x += (START_X - d.offset - d.x) * k;
+    }
+
+    stepConfetti(dt);
+
+    let tags;
+    if (lanes) tags = order;
+    else if (state === 'racing') tags = topIndices(Math.min(8, ducks.length));
+    else tags = [];
+
+    renderer.render({
+      t: now / 1000, cam, bg: el.bg.value, ducks, order,
+      startX: START_X, finishX: START_X + raceLen, lanes, bandTop: BAND_TOP, bandBot: BAND_BOT,
+      tags, winner: state === 'reveal' ? winner : -1, confetti,
+    });
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Stage scaling & fullscreen ----------
+  function fit() {
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    el.stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  }
+
+  // ---------- Events ----------
+  let debounce;
+  el.names.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = setTimeout(() => { store.set('names', el.names.value); refreshEntries(); }, 200);
+  });
+  el.dupes.addEventListener('change', () => { saveSettings(); refreshEntries(); });
+  el.title.addEventListener('input', saveSettings);
+  el.bg.addEventListener('change', saveSettings);
+  el.costumes.addEventListener('change', () => {
+    saveSettings();
+    const sprites = DR.costumeSprites(currentTheme());
+    for (const d of ducks) d.spr = DR.pickCostume(sprites);
+  });
+  el.length.addEventListener('input', () => { el.lenVal.textContent = `${el.length.value} s`; saveSettings(); });
+  el.sound.addEventListener('change', () => { DR.sound.setEnabled(el.sound.checked); saveSettings(); });
+  el.start.addEventListener('click', startRace);
+  el.again.addEventListener('click', () => { state = 'setup'; startRace(); });
+  el.remove.addEventListener('click', removeWinnerAndRace);
+  el.edit.addEventListener('click', backToSetup);
+  el.fs.addEventListener('click', toggleFullscreen);
+  el.clearLog.addEventListener('click', () => {
+    if (!log.length || !confirm('Clear the winners list?')) return;
+    log = []; store.set('log', log); renderLog();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox' && document.activeElement.type !== 'range';
+    if (typing) return;
+    if (e.code === 'Space' && state === 'setup' && entries.length) { e.preventDefault(); startRace(); }
+    else if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    else if (e.key === 'Escape' && state === 'reveal') backToSetup();
+  });
+
+  window.addEventListener('resize', fit);
+  fit();
+  el.lenVal.textContent = `${el.length.value} s`;
+  refreshEntries();
+  renderLog();
+  requestAnimationFrame(frame);
+
+  // Exposed for testing in the console.
+  DR.debug = { get winner() { return winner; }, get entries() { return entries; }, get state() { return state; }, get ducks() { return ducks; } };
+})();
