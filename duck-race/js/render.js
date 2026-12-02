@@ -18,6 +18,16 @@ window.DR = window.DR || {};
     ctx.closePath();
   }
 
+  DR.tagFont = (fs) => `800 ${fs}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
+  const measureCtx = document.createElement('canvas').getContext('2d');
+  // Name tag size for a duck: sets d.fs, d.label and d.tw (tag width, world px).
+  DR.sizeTag = function (d, fs, maxChars) {
+    d.fs = fs;
+    d.label = d.name.length > maxChars ? d.name.slice(0, maxChars - 1) + '…' : d.name;
+    measureCtx.font = DR.tagFont(fs);
+    d.tw = measureCtx.measureText(d.label).width + fs * 0.9;
+  };
+
   DR.Renderer = function (canvas) {
     const SP = DR.SPRITE;
     const ctx = canvas.getContext('2d');
@@ -210,19 +220,18 @@ window.DR = window.DR || {};
 
     function drawTag(d, t, gold) {
       const bob = Math.sin(t * 2.6 + d.ph) * d.size * 0.035;
-      const fs = Math.max(gold ? 10 : 18, Math.min(34, d.size * 0.3));
-      ctx.font = `800 ${fs}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
-      let label = d.name;
-      if (label.length > 22) label = label.slice(0, 21) + '…';
-      const w = ctx.measureText(label).width + fs * 0.9;
+      const fs = gold ? Math.max(10, Math.min(34, d.size * 0.3)) : d.fs;
+      ctx.font = DR.tagFont(fs);
+      const label = d.label;
+      const w = gold ? ctx.measureText(label).width + fs * 0.9 : d.tw;
       const h = fs * 1.5;
       let cx, yb;
       if (gold) { // above the head
         cx = d.x - d.size * 0.5;
         yb = d.y + bob - d.size * 1.02;
-      } else {    // trailing behind the tail, inside the duck's own lane
-        cx = d.x - d.size * 0.98 - 6 - w / 2;
-        yb = d.y + bob - d.size * 0.26 + h / 2;
+      } else {    // where placeTags put it (normally right behind the tail)
+        cx = d.tcx;
+        yb = d.tcy + bob + h / 2;
       }
       ctx.fillStyle = gold ? '#ffcf33' : 'rgba(255,255,255,.95)';
       roundRect(ctx, cx - w / 2, yb - h, w, h, h / 2);
@@ -234,6 +243,55 @@ window.DR = window.DR || {};
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(label, cx, yb - h / 2 + 1);
+    }
+
+    // Find a spot for every name tag so they don't cover each other. Leaders pick
+    // first. Each tag tries: behind the duck, a bit higher, a bit lower, over the
+    // head, ahead of the beak, further behind. A tag keeps its last spot while that
+    // stays free, so tags don't jitter between frames.
+    const CW = 160, CH = 40;
+    function placeTags(s, list) {
+      const grid = new Map();
+      const cells = (r, fn) => {
+        for (let gx = Math.floor(r.x0 / CW); gx <= Math.floor(r.x1 / CW); gx++)
+          for (let gy = Math.floor(r.y0 / CH); gy <= Math.floor(r.y1 / CH); gy++) fn(gx * 100003 + gy);
+      };
+      const overlap = (r) => {
+        let area = 0;
+        cells(r, (key) => {
+          const cell = grid.get(key);
+          if (!cell) return;
+          for (const o of cell) {
+            const w = Math.min(r.x1, o.x1) - Math.max(r.x0, o.x0);
+            const h = Math.min(r.y1, o.y1) - Math.max(r.y0, o.y0);
+            if (w > 0 && h > 0) area += w * h;
+          }
+        });
+        return area;
+      };
+      const add = (r) => cells(r, (key) => { let c = grid.get(key); if (!c) grid.set(key, (c = [])); c.push(r); });
+      const cands = new Array(8);
+      for (let k = list.length - 1; k >= 0; k--) {
+        const d = s.ducks[list[k]];
+        const w = d.tw, h = d.fs * 1.5, sz = d.size;
+        const by = d.y - sz * 0.26, bx = d.x - sz * 0.98 - 6 - w / 2;
+        cands[0] = [bx, by]; cands[1] = [bx, by - h * 0.95]; cands[2] = [bx, by + h * 0.95];
+        cands[3] = [d.x - sz * 0.5, d.y - sz * 1.05 - h / 2]; cands[4] = [d.x + 8 + w / 2, by]; cands[5] = [bx - w - 8, by];
+        cands[6] = [bx, by - h * 1.9]; cands[7] = [bx, by + h * 1.9];
+        let best = 0, bestA = Infinity, bestR = null;
+        const tryOrder = d.slot != null ? [d.slot, 0, 1, 2, 3, 4, 5, 6, 7] : [0, 1, 2, 3, 4, 5, 6, 7];
+        for (const c of tryOrder) {
+          const [cx, cy] = cands[c];
+          const r = { x0: cx - w / 2 - 3, x1: cx + w / 2 + 3, y0: cy - h / 2 - 1, y1: cy + h / 2 + 1 };
+          const a = overlap(r);
+          if (a < bestA) { bestA = a; best = c; bestR = r; }
+          if (a === 0) break;
+        }
+        d.slot = best;
+        d.tcx = cands[best][0];
+        d.tcy = cands[best][1];
+        add(bestR);
+      }
     }
 
     function drawConfetti(list) {
@@ -263,6 +321,7 @@ window.DR = window.DR || {};
         if (d.x < x0 - 10 || d.x - d.size > x1 + 10) continue;
         drawDuck(d, s.t, i === s.winner);
       }
+      placeTags(s, s.tags);
       for (const i of s.tags) {
         const d = s.ducks[i];
         if (d.x < x0 - 10 || d.x - d.size > x1 + 10) continue;

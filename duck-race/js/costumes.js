@@ -319,59 +319,272 @@ window.DR = window.DR || {};
     }
   }
 
-  // ---------- costume catalog ----------
+  // ---------- more pieces ----------
+  function crown(color, dark) {
+    return (g) => {
+      g.beginPath();
+      g.moveTo(-40, 0); g.lineTo(-46, -48); g.lineTo(-22, -24); g.lineTo(0, -58); g.lineTo(22, -24); g.lineTo(46, -48); g.lineTo(40, 0);
+      g.closePath(); fillStroke(g, color, dark, 4);
+      circle(g, -22, -10, 6, '#e01e1e'); circle(g, 0, -10, 6, '#3a6df0'); circle(g, 22, -10, 6, '#2fa84f');
+      for (const [x, y] of [[-46, -48], [0, -58], [46, -48]]) circle(g, x, y, 5, '#fff', dark, 2);
+    };
+  }
+  function headBow(color, dark) {
+    return (g) => {
+      g.save(); g.translate(18, -8); g.rotate(0.2);
+      g.beginPath(); g.ellipse(-22, -10, 24, 15, -0.4, 0, Math.PI * 2); fillStroke(g, color, dark, 4);
+      g.beginPath(); g.ellipse(22, -10, 24, 15, 0.4, 0, Math.PI * 2); fillStroke(g, color, dark, 4);
+      circle(g, 0, -8, 9, color, dark, 4);
+      g.restore();
+    };
+  }
+  function beret(color, dark) {
+    return (g) => {
+      g.beginPath(); g.ellipse(-6, -14, 64, 24, -0.12, 0, Math.PI * 2); fillStroke(g, color, dark, 5);
+      g.strokeStyle = dark; g.lineWidth = 5; g.beginPath(); g.moveTo(-6, -38); g.lineTo(-2, -50); g.stroke();
+    };
+  }
+  function cowboyHat(color, dark) {
+    return (g) => {
+      g.beginPath(); g.moveTo(-92, -14); g.quadraticCurveTo(-70, 16, 0, 12); g.quadraticCurveTo(70, 16, 92, -14);
+      g.quadraticCurveTo(60, 0, 0, 2); g.quadraticCurveTo(-60, 0, -92, -14); g.closePath(); fillStroke(g, color, dark, 4);
+      g.beginPath(); g.moveTo(-42, 2); g.bezierCurveTo(-50, -62, -12, -54, 0, -44); g.bezierCurveTo(12, -54, 50, -62, 42, 2); g.closePath();
+      fillStroke(g, color, dark, 5);
+      g.fillStyle = dark; g.fillRect(-42, -14, 84, 10);
+    };
+  }
+  function sunVisor(color, dark) {
+    return (g) => {
+      g.beginPath(); g.ellipse(64, -4, 48, 12, 0.12, 0, Math.PI * 2); fillStroke(g, color, dark, 4);
+      rr(g, -56, -16, 112, 18, 9); fillStroke(g, color, dark, 4);
+    };
+  }
+  function chefHat(g) {
+    for (const [x, y, r] of [[-28, -54, 26], [28, -54, 26], [0, -70, 30]]) circle(g, x, y, r, '#fff', '#b9b9b9', 4);
+    rr(g, -44, -40, 88, 42, 8); fillStroke(g, '#fff', '#b9b9b9', 4);
+  }
+  function tricorn(g) {
+    g.beginPath(); g.moveTo(-78, 2); g.quadraticCurveTo(-40, -92, 0, -70); g.quadraticCurveTo(40, -92, 78, 2);
+    g.quadraticCurveTo(0, -24, -78, 2); g.closePath(); fillStroke(g, '#1b1b1b', '#000', 5);
+    g.strokeStyle = '#f2c230'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(-70, -4); g.quadraticCurveTo(0, -28, 70, -4); g.stroke();
+    circle(g, 0, -44, 11, '#fff');
+    g.fillStyle = '#1b1b1b'; g.fillRect(-6, -46, 4, 4); g.fillRect(2, -46, 4, 4);
+  }
+  function catEars(color, inner) {
+    return (g) => {
+      for (const [x, rot] of [[-26, -0.25], [24, 0.15]]) {
+        g.save(); g.translate(x, -6); g.rotate(rot);
+        g.beginPath(); g.moveTo(-20, 4); g.lineTo(0, -46); g.lineTo(20, 4); g.closePath(); fillStroke(g, color, '#000', 4);
+        g.beginPath(); g.moveTo(-10, 0); g.lineTo(0, -28); g.lineTo(10, 0); g.closePath(); g.fillStyle = inner; g.fill();
+        g.restore();
+      }
+      headband(g, color);
+    };
+  }
+  function earmuffsC(color, dark) {
+    return (g) => {
+      g.beginPath(); g.arc(172, 90, 60, Math.PI * 1.12, Math.PI * 1.88); g.strokeStyle = '#6c6f93'; g.lineWidth = 9; g.stroke();
+      circle(g, 156, 94, 23, color, dark, 4);
+      for (let a = 0; a < 6.28; a += 0.9) circle(g, 156 + Math.cos(a) * 12, 94 + Math.sin(a) * 12, 5, 'rgba(255,255,255,.35)');
+    };
+  }
+  function bandana(color, dot) {
+    return (g) => {
+      g.beginPath(); g.ellipse(152, 132, 52, 12, 0.1, 0, Math.PI * 2); g.fillStyle = color; g.fill();
+      g.beginPath(); g.moveTo(150, 126); g.lineTo(216, 132); g.lineTo(190, 176); g.closePath(); fillStroke(g, color, 'rgba(0,0,0,.3)', 3);
+      for (const [x, y] of [[176, 138], [196, 140], [188, 156], [166, 132]]) circle(g, x, y, 3.5, dot);
+    };
+  }
+  function lei(colors) {
+    return (g) => {
+      for (let k = 0; k < 11; k++) {
+        const a = 0.15 + k * 0.28;
+        const x = 152 + Math.cos(a) * 56, y = 136 + Math.sin(a) * 19;
+        for (let p = 0; p < 5; p++) {
+          const pa = (p / 5) * Math.PI * 2;
+          circle(g, x + Math.cos(pa) * 6, y + Math.sin(pa) * 6, 6, colors[k % colors.length], 'rgba(0,0,0,.15)', 1.5);
+        }
+        circle(g, x, y, 3.5, '#fff6a8');
+      }
+    };
+  }
+  function jingleCollar(g) {
+    g.beginPath(); g.ellipse(152, 136, 54, 16, 0.1, 0, Math.PI * 2); g.strokeStyle = '#b3121b'; g.lineWidth = 12; g.stroke();
+    for (const a of [0.5, 1.2, 1.9]) {
+      const x = 152 + Math.cos(a) * 54, y = 136 + Math.sin(a) * 16 + 10;
+      circle(g, x, y, 9, '#f2c230', '#a07a10', 3);
+      g.fillStyle = '#6b4f00'; g.fillRect(x - 5, y + 2, 10, 2);
+    }
+  }
+  function napkinBib(g) {
+    g.beginPath(); g.moveTo(150, 124); g.lineTo(220, 130); g.lineTo(194, 184); g.closePath(); fillStroke(g, '#ffffff', '#c9c9c9', 3);
+    g.strokeStyle = '#d62828'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(162, 138); g.lineTo(208, 142); g.stroke();
+    g.beginPath(); g.moveTo(172, 154); g.lineTo(202, 156); g.stroke();
+  }
+  function capeBack(lining) {
+    return (g) => {
+      g.beginPath(); g.ellipse(112, 150, 116, 74, 0, 0, Math.PI * 2); fillStroke(g, '#1b1b2a', '#000', 4);
+      g.beginPath(); g.moveTo(132, 96); g.lineTo(98, 6); g.lineTo(150, 54); g.lineTo(156, 0); g.lineTo(178, 46); g.closePath();
+      fillStroke(g, '#1b1b2a', '#000', 4);
+      g.beginPath(); g.moveTo(134, 88); g.lineTo(110, 26); g.lineTo(148, 62); g.closePath(); g.fillStyle = lining; g.fill();
+    };
+  }
+  function eyePatch(g) {
+    g.strokeStyle = '#111'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(140, 50); g.lineTo(222, 92); g.stroke();
+    g.beginPath(); g.ellipse(191, 75, 15, 13, 0.2, 0, Math.PI * 2); fillStroke(g, '#111', '#000', 2);
+  }
+  function beard(color, dark) {
+    return (g) => {
+      g.beginPath(); g.moveTo(150, 96); g.quadraticCurveTo(150, 176, 204, 170); g.quadraticCurveTo(236, 150, 224, 108);
+      g.quadraticCurveTo(200, 122, 176, 112); g.closePath(); fillStroke(g, color, dark, 4);
+      g.strokeStyle = dark; g.lineWidth = 3;
+      for (const [x, y] of [[176, 140], [196, 150], [210, 132]]) { g.beginPath(); g.arc(x, y, 7, 0.3, 2.6); g.stroke(); }
+    };
+  }
+  function mustache(color) {
+    return (g) => {
+      g.fillStyle = color;
+      g.beginPath(); g.moveTo(212, 108); g.quadraticCurveTo(200, 124, 184, 112); g.quadraticCurveTo(196, 116, 212, 104); g.fill();
+      g.beginPath(); g.moveTo(214, 108); g.quadraticCurveTo(232, 126, 248, 112); g.quadraticCurveTo(234, 118, 216, 104); g.fill();
+    };
+  }
+
+  // ---------- seasonal parts ----------
+  // A costume is one hat + one neck piece + one face piece (+ a back piece for
+  // Thanksgiving), any of which may be empty. Every combination is a unique costume.
   const H = (fn, dx, dy, rot) => (g) => onHead(g, fn, dx, dy, rot);
-  const COSTUMES = {
-    plain: {},
-    santa: { front: [H(coneHat({ color: '#d62828', dark: '#8f1515', h: 104, tipX: -64, band: '#fff', tip: 'pom' }))] },
-    elf: { front: [H(coneHat({ color: '#2e9e47', dark: '#1d6b2f', h: 122, tipX: 34, band: '#d62828', band2: '#fff', tip: 'bell' }))] },
-    reindeer: { front: [H(antlers, 0, 6, -0.1), redNose] },
-    winterRed: { front: [scarf('#2e9e47', '#d62828'), H(beanie({ color: '#d62828', dark: '#8f1515', cuff: '#fff', pom: '#fff' }))] },
-    wreath: { front: [wreath, H(coneHat({ color: '#d62828', dark: '#8f1515', h: 90, tipX: -50, band: '#fff', tip: 'pom' }))] },
-    partyPurple: { front: [H(coneHat({ color: '#7b4dff', dark: '#4527a0', h: 104, tipX: 0, stripes: '#ffd23f', tip: 'pom', pom: '#ff4fa3' }), 0, 0, -0.12)] },
-    partyPink: { front: [H(coneHat({ color: '#ff4fa3', dark: '#b0246a', h: 104, tipX: 0, stripes: '#ffffff', tip: 'pom', pom: '#3ad0ff' }), 0, 0, -0.12)] },
-    topHatGold: { front: [bowtie('#1b1b1b'), H(topHat({ color: '#1b1b1b', dark: '#000', band: '#ffd23f' }))] },
-    starGlassesPink: { front: [glasses('star', '#ff4fa3')] },
-    starGlassesBlue: { front: [glasses('star', '#3a6df0')] },
-    beanieBlue: { front: [scarf('#3a6df0', '#ffffff'), H(beanie({ color: '#3a6df0', dark: '#1f3c88', cuff: '#ffffff', pom: '#ffffff' }))] },
-    beanieTeal: { front: [scarf('#16a6a0', '#ffd23f'), H(beanie({ color: '#16a6a0', dark: '#0b6b67', cuff: '#ffd23f', pom: '#ffd23f' }))] },
-    earmuffs: { front: [scarf('#ff6fa8', '#ffffff'), earmuffs] },
-    heartBoppers: { front: [H(boppers('heart', '#e0245e'))] },
-    heartGlasses: { front: [glasses('heart', '#ff4f8b')] },
-    redBowtie: { front: [bowtie('#e0245e')] },
-    leprechaun: { front: [H(topHat({ color: '#1f8a3b', dark: '#0f5222', band: '#111', buckle: true, h: 84 }))] },
-    shamrockBoppers: { front: [H(boppers('shamrock', '#2fa84f'))] },
-    greenBowtie: { front: [bowtie('#2fa84f')] },
-    bunny: { front: [H(bunnyEars, 0, 0, -0.15)] },
-    flowers: { front: [H(flowerCrown, 0, 0, -0.15)] },
-    strawHat: { front: [H(strawHat)] },
-    shades: { front: [glasses('round', '#1b1b1b')] },
-    strawShades: { front: [glasses('round', '#1b1b1b'), H(strawHat)] },
-    capRed: { front: [H(cap('#d62828', '#8f1515'), 0, 0, -0.1)] },
-    capBlue: { front: [glasses('round', '#1b1b1b'), H(cap('#3a6df0', '#1f3c88'), 0, 0, -0.1)] },
-    uncleSam: { front: [H(topHat({ color: '#ffffff', dark: '#8a8a8a', stripes: '#d62828', band: '#1f3c88', stars: true, top: '#1f3c88', h: 100 }))] },
-    beanieFall: { front: [scarf('#7a3e12', '#e8a33d'), H(beanie({ color: '#e8742a', dark: '#9a4410', cuff: '#7a3e12', pom: '#e8a33d' }))] },
-    witch: { front: [H(witchHat)] },
-    pumpkin: { front: [H(pumpkinHat, 0, 4)] },
-    vampire: { back: [vampireBack], front: [fangs] },
-    devil: { front: [H(devilHorns, 0, 4, -0.15)] },
-    pilgrim: { front: [H(topHat({ color: '#222', dark: '#000', band: '#555', buckle: true, h: 80, taper: true, brim: 70 }))] },
-    turkey: { back: [turkeyBack] },
+  const F = (draw) => ({ front: draw });
+  const cone = (color, dark, o) => coneHat(Object.assign({ color, dark, h: 104, tipX: 0, tip: 'pom' }, o));
+  const party = (color, dark, stripes, pom) => F(H(cone(color, dark, { stripes, pom }), 0, 0, -0.12));
+  const bean = (color, dark, cuff, pom) => F(H(beanie({ color, dark, cuff, pom })));
+  const tie = (c) => F(bowtie(c));
+  const sc = (a, b) => F(scarf(a, b));
+
+  const P = {
+    // Christmas
+    santaRed: F(H(cone('#d62828', '#8f1515', { tipX: -64, band: '#fff' }))),
+    santaGreen: F(H(cone('#1f8a3b', '#0f5222', { tipX: -64, band: '#fff' }))),
+    elfGreen: F(H(cone('#2e9e47', '#1d6b2f', { h: 122, tipX: 34, band: '#d62828', band2: '#fff', tip: 'bell' }))),
+    elfRed: F(H(cone('#d62828', '#8f1515', { h: 122, tipX: 34, band: '#2e9e47', band2: '#fff', tip: 'bell' }))),
+    beanieRed: bean('#d62828', '#8f1515', '#fff', '#fff'),
+    beanieGreen: bean('#2e9e47', '#1d6b2f', '#fff', '#d62828'),
+    beanieWhite: bean('#f4f4f4', '#b9b9b9', '#d62828', '#d62828'),
+    antlers: F(H(antlers, 0, 6, -0.1)),
+    scarfGR: sc('#2e9e47', '#d62828'), scarfRW: sc('#d62828', '#ffffff'), scarfWG: sc('#ffffff', '#2e9e47'),
+    wreath: F(wreath), jingle: F(jingleCollar), tieRed: tie('#d62828'),
+    redNose: F(redNose),
+    // New Year's
+    partyPurple: party('#7b4dff', '#4527a0', '#ffd23f', '#ff4fa3'),
+    partyPink: party('#ff4fa3', '#b0246a', '#ffffff', '#3ad0ff'),
+    partyTeal: party('#16a6a0', '#0b6b67', '#ffffff', '#ffd23f'),
+    partyBlack: party('#1b1b1b', '#000000', '#c0c0c0', '#ffd23f'),
+    topHatBlack: F(H(topHat({ color: '#1b1b1b', dark: '#000', band: '#ffd23f' }))),
+    topHatSilver: F(H(topHat({ color: '#c0c0c8', dark: '#7a7a85', band: '#1b1b1b' }))),
+    crownGold: F(H(crown('#f2c230', '#a07a10'))),
+    tieBlack: tie('#1b1b1b'), tieGold: tie('#f2c230'), tieSilver: tie('#c0c0c8'), scarfSilver: sc('#c0c0c8', '#1b1b1b'),
+    starPink: F(glasses('star', '#ff4fa3')), starBlue: F(glasses('star', '#3a6df0')), mustacheBlack: F(mustache('#1b1b1b')),
+    // Winter
+    beanieBlue: bean('#3a6df0', '#1f3c88', '#ffffff', '#ffffff'),
+    beanieTeal: bean('#16a6a0', '#0b6b67', '#ffd23f', '#ffd23f'),
+    beaniePurple: bean('#8e44ad', '#5b2470', '#ff9ec7', '#ff9ec7'),
+    beanieGray: bean('#7d8597', '#4a5160', '#d62828', '#d62828'),
+    muffsPink: F(earmuffsC('#ff6fa8', '#c23a75')), muffsBlue: F(earmuffsC('#3ad0ff', '#1b8db0')),
+    scarfBW: sc('#3a6df0', '#ffffff'), scarfTY: sc('#16a6a0', '#ffd23f'), scarfPP: sc('#8e44ad', '#ff9ec7'),
+    roundBlack: F(glasses('round', '#1b1b1b')),
+    // Valentine's
+    heartsRed: F(H(boppers('heart', '#e0245e'))), heartsPink: F(H(boppers('heart', '#ff9ec7'))),
+    bowRed: F(H(headBow('#e0245e', '#8f1037'))), bowPink: F(H(headBow('#ff9ec7', '#c23a75'))),
+    tiePink: tie('#ff6fa8'), scarfPW: sc('#ff9ec7', '#ffffff'), scarfRP: sc('#e0245e', '#ff9ec7'),
+    heartRed: F(glasses('heart', '#e0245e')), heartPink: F(glasses('heart', '#ff6fa8')),
+    // St. Patrick's
+    leprechaun: F(H(topHat({ color: '#1f8a3b', dark: '#0f5222', band: '#111', buckle: true, h: 84 }))),
+    leprechaunDark: F(H(topHat({ color: '#0f5222', dark: '#062e13', band: '#f2c230', h: 84, taper: true }))),
+    shamrocks: F(H(boppers('shamrock', '#2fa84f'))),
+    beanieShamrock: bean('#2fa84f', '#17672c', '#ffffff', '#ffffff'),
+    capGreen: F(H(cap('#2fa84f', '#17672c'), 0, 0, -0.1)),
+    tieGreen: tie('#2fa84f'), tieOrange: tie('#ff8c1a'), scarfGW: sc('#2fa84f', '#ffffff'), scarfGO: sc('#2fa84f', '#ff8c1a'),
+    beardOrange: F(beard('#e8742a', '#9a4410')), starGreen: F(glasses('star', '#2fa84f')),
+    // Spring
+    bunny: F(H(bunnyEars, 0, 0, -0.15)),
+    bunnyCat: F(H(catEars('#ffffff', '#ffb3cf'), 0, 0, -0.15)),
+    flowers: F(H(flowerCrown, 0, 0, -0.15)),
+    strawPink: F(H((g) => { strawHat(g); g.fillStyle = '#ff6fa8'; g.fillRect(-46, -18, 92, 12); })),
+    beretLavender: F(H(beret('#b28dff', '#7a5bd1'))),
+    bowMint: F(H(headBow('#7ee0b5', '#3a9c74'))),
+    tieLavender: tie('#b28dff'), tieMint: tie('#7ee0b5'), scarfSpring: sc('#ff9ec7', '#ffffff'),
+    leiPastel: F(lei(['#ff9ec7', '#b28dff', '#ffffff'])),
+    roundPink: F(glasses('round', '#ff6fa8')),
+    // Summer
+    strawRed: F(H(strawHat)),
+    strawBlue: F(H((g) => { strawHat(g); g.fillStyle = '#3a6df0'; g.fillRect(-46, -18, 92, 12); })),
+    capRed: F(H(cap('#d62828', '#8f1515'), 0, 0, -0.1)),
+    capBlue: F(H(cap('#3a6df0', '#1f3c88'), 0, 0, -0.1)),
+    visorTeal: F(H(sunVisor('#16a6a0', '#0b6b67'), 0, 0, -0.1)),
+    visorPink: F(H(sunVisor('#ff6fa8', '#c23a75'), 0, 0, -0.1)),
+    leiPink: F(lei(['#ff6fa8', '#ffffff'])), leiTropical: F(lei(['#ff6fa8', '#ff9f43', '#b28dff'])),
+    bandanaRed: F(bandana('#d62828', '#fff')), bandanaBlue: F(bandana('#1f3c88', '#fff')),
+    shadesPink: F(glasses('round', '#ff4fa3')),
+    // Fourth of July
+    uncleSam: F(H(topHat({ color: '#ffffff', dark: '#8a8a8a', stripes: '#d62828', band: '#1f3c88', stars: true, top: '#1f3c88', h: 100 }))),
+    cowboyWhite: F(H(cowboyHat('#f4f1ea', '#9a8f7a'))),
+    partyFlag: party('#d62828', '#8f1515', '#ffffff', '#1f3c88'),
+    tieBlue: tie('#1f3c88'), starRed: F(glasses('star', '#d62828')),
+    // Fall
+    beanieOrange: bean('#e8742a', '#9a4410', '#7a3e12', '#e8a33d'),
+    beanieMaroon: bean('#7a1f2b', '#4a0f18', '#e8a33d', '#e8a33d'),
+    cowboyBrown: F(H(cowboyHat('#8b5a2b', '#5a3818'))),
+    beretBrown: F(H(beret('#7a3e12', '#4a230a'))),
+    capOrange: F(H(cap('#e8742a', '#9a4410'), 0, 0, -0.1)),
+    scarfBG: sc('#7a3e12', '#e8a33d'), scarfRO: sc('#b5341e', '#e8a33d'), scarfGOld: sc('#4f7a2a', '#e8742a'),
+    bandanaOrange: F(bandana('#e8742a', '#fff')),
+    roundBrown: F(glasses('round', '#5a3818')),
+    // Halloween
+    witchPurple: F(H(witchHat)),
+    witchGreen: F(H((g) => { witchHat(g); g.fillStyle = '#2fa84f'; g.fillRect(-36, -30, 72, 18); g.strokeStyle = '#f2c230'; g.lineWidth = 4; g.strokeRect(-9, -31, 18, 20); })),
+    pumpkin: F(H(pumpkinHat, 0, 4)),
+    devil: F(H(devilHorns, 0, 4, -0.15)),
+    pirate: F(H(tricorn, 0, 2, -0.15)),
+    catBlack: F(H(catEars('#1b1b1b', '#ff6fa8'), 0, 0, -0.15)),
+    capeRed: { back: capeBack('#8b0000') }, capePurple: { back: capeBack('#5b2470') },
+    tiePurple: tie('#8e44ad'),
+    fangs: F(fangs), eyePatch: F(eyePatch),
+    // Thanksgiving
+    pilgrim: F(H(topHat({ color: '#222', dark: '#000', band: '#555', buckle: true, h: 80, taper: true, brim: 70 }))),
+    pilgrimBrown: F(H(topHat({ color: '#5a3818', dark: '#2e1c0b', band: '#222', buckle: true, h: 80, taper: true, brim: 70 }))),
+    chef: F(H(chefHat)),
+    tieBrown: tie('#7a3e12'), bib: F(napkinBib),
+    mustacheBrown: F(mustache('#5a3818')),
+    turkey: { back: turkeyBack },
   };
 
   DR.THEMES = {
-    christmas: { label: 'Christmas', items: [['santa', 4], ['elf', 2], ['reindeer', 3], ['winterRed', 2], ['wreath', 1], ['plain', 1]] },
-    newyear: { label: "New Year's", items: [['partyPurple', 3], ['partyPink', 2], ['topHatGold', 2], ['starGlassesPink', 2], ['plain', 1]] },
-    winter: { label: 'Winter', items: [['beanieBlue', 3], ['beanieTeal', 2], ['earmuffs', 2], ['plain', 1]] },
-    valentine: { label: "Valentine's Day", items: [['heartBoppers', 3], ['heartGlasses', 3], ['redBowtie', 1], ['plain', 1]] },
-    stpatricks: { label: "St. Patrick's Day", items: [['leprechaun', 4], ['shamrockBoppers', 3], ['greenBowtie', 1], ['plain', 1]] },
-    spring: { label: 'Spring', items: [['bunny', 3], ['flowers', 3], ['strawHat', 1], ['plain', 1]] },
-    summer: { label: 'Summer', items: [['shades', 3], ['strawShades', 2], ['capRed', 1], ['capBlue', 1], ['plain', 1]] },
-    july4: { label: 'Fourth of July', items: [['uncleSam', 4], ['starGlassesBlue', 2], ['plain', 1]] },
-    fall: { label: 'Fall', items: [['beanieFall', 3], ['strawHat', 1], ['capRed', 1], ['plain', 1]] },
-    halloween: { label: 'Halloween', items: [['witch', 3], ['pumpkin', 3], ['vampire', 2], ['devil', 2], ['plain', 1]] },
-    thanksgiving: { label: 'Thanksgiving', items: [['pilgrim', 3], ['turkey', 3], ['beanieFall', 1], ['plain', 1]] },
-    none: { label: 'No costumes', items: [['plain', 1]] },
+    christmas: { label: 'Christmas', hat: ['santaRed', 'santaGreen', 'elfGreen', 'elfRed', 'beanieRed', 'beanieGreen', 'beanieWhite', 'antlers'], neck: ['scarfGR', 'scarfRW', 'scarfWG', 'wreath', 'jingle', 'tieRed'], face: ['redNose'] },
+    newyear: { label: "New Year's", hat: ['partyPurple', 'partyPink', 'partyTeal', 'partyBlack', 'topHatBlack', 'topHatSilver', 'crownGold'], neck: ['tieBlack', 'tieGold', 'tieSilver', 'scarfSilver'], face: ['starPink', 'starBlue', 'mustacheBlack'] },
+    winter: { label: 'Winter', hat: ['beanieBlue', 'beanieTeal', 'beaniePurple', 'beanieGray', 'muffsPink', 'muffsBlue'], neck: ['scarfBW', 'scarfTY', 'scarfRW', 'scarfPP'], face: ['redNose', 'roundBlack'] },
+    valentine: { label: "Valentine's Day", hat: ['heartsRed', 'heartsPink', 'bowRed', 'bowPink', 'crownGold'], neck: ['tieRed', 'tiePink', 'scarfPW', 'scarfRP'], face: ['heartRed', 'heartPink'] },
+    stpatricks: { label: "St. Patrick's Day", hat: ['leprechaun', 'leprechaunDark', 'shamrocks', 'beanieShamrock', 'capGreen'], neck: ['tieGreen', 'tieOrange', 'scarfGW', 'scarfGO'], face: ['beardOrange', 'starGreen'] },
+    spring: { label: 'Spring', hat: ['bunny', 'bunnyCat', 'flowers', 'strawPink', 'beretLavender', 'bowMint'], neck: ['tieLavender', 'tieMint', 'scarfSpring', 'leiPastel'], face: ['roundPink'] },
+    summer: { label: 'Summer', hat: ['strawRed', 'strawBlue', 'capRed', 'capBlue', 'visorTeal', 'visorPink'], neck: ['leiPink', 'leiTropical', 'bandanaRed', 'bandanaBlue'], face: ['roundBlack', 'shadesPink'] },
+    july4: { label: 'Fourth of July', hat: ['uncleSam', 'capRed', 'capBlue', 'cowboyWhite', 'partyFlag'], neck: ['bandanaRed', 'bandanaBlue', 'tieBlue', 'tieRed'], face: ['starBlue', 'starRed', 'roundBlack'] },
+    fall: { label: 'Fall', hat: ['beanieOrange', 'beanieMaroon', 'strawRed', 'cowboyBrown', 'beretBrown', 'capOrange'], neck: ['scarfBG', 'scarfRO', 'scarfGOld', 'bandanaOrange'], face: ['roundBrown'] },
+    halloween: { label: 'Halloween', hat: ['witchPurple', 'witchGreen', 'pumpkin', 'devil', 'pirate', 'catBlack'], neck: ['capeRed', 'capePurple', 'tieOrange', 'tiePurple'], face: ['fangs', 'eyePatch'] },
+    thanksgiving: { label: 'Thanksgiving', hat: ['pilgrim', 'pilgrimBrown', 'beanieOrange', 'chef', 'strawRed'], neck: ['scarfBG', 'tieBrown', 'tieOrange', 'bib'], face: ['mustacheBrown'], back: ['turkey'] },
+    none: { label: 'No costumes', hat: [], neck: [], face: [] },
+  };
+
+  // Every hat x neck x face (x back) combination, each slot allowing "none".
+  // The all-empty combination (a plain duck) is left out unless the theme is "none".
+  DR.costumeCombos = function (theme) {
+    const t = DR.THEMES[theme] || DR.THEMES.none;
+    const slots = ['hat', 'neck', 'face', 'back'].map((k) => [''].concat(t[k] || []));
+    let combos = [[]];
+    for (const opts of slots) combos = combos.flatMap((c) => opts.map((o) => c.concat(o)));
+    const keys = combos.map((c) => c.join('|'));
+    const real = keys.filter((k) => k.replace(/\|/g, '') !== '');
+    return real.length ? real : [keys[0]];
   };
 
   DR.themeForDate = function (d) {
@@ -389,33 +602,35 @@ window.DR = window.DR || {};
     return 'thanksgiving'; // November
   };
 
-  const cache = {};
-  function makeSprite(costume) {
-    const c = document.createElement('canvas');
+  // Sprites are drawn on first use and cached, so a race only builds the costumes it deals.
+  const cache = new Map();
+  function sprite(key) {
+    let c = cache.get(key);
+    if (c) return c;
+    const parts = key.split('|').filter(Boolean).map((k) => P[k]);
+    c = document.createElement('canvas');
     c.width = DR.SPRITE.w;
     c.height = DR.SPRITE.h;
     const g = c.getContext('2d');
     g.translate(PAD_X, PAD_Y);
-    for (const f of costume.back || []) { g.save(); f(g); g.restore(); }
+    for (const p of parts) if (p.back) { g.save(); p.back(g); g.restore(); }
     drawDuck(g);
-    for (const f of costume.front || []) { g.save(); f(g); g.restore(); }
+    // neck, then face, then hat, so hats sit on top of glasses
+    for (const p of parts) if (p.front) { g.save(); p.front(g); g.restore(); }
+    cache.set(key, c);
     return c;
   }
 
-  // Returns [{ name, weight, img }] for a theme (built once, then cached).
-  DR.costumeSprites = function (theme) {
-    if (!cache[theme]) {
-      const t = DR.THEMES[theme] || DR.THEMES.none;
-      cache[theme] = t.items.map(([name, weight]) => ({ name, weight, img: makeSprite(COSTUMES[name]) }));
+  // Deal n costumes for a theme: every duck gets a different costume until the
+  // theme's combinations run out, then they repeat.
+  DR.dealCostumes = function (theme, n) {
+    const combos = DR.costumeCombos(theme).slice();
+    for (let i = combos.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [combos[i], combos[j]] = [combos[j], combos[i]];
     }
-    return cache[theme];
-  };
-
-  DR.pickCostume = function (sprites) {
-    let total = 0;
-    for (const s of sprites) total += s.weight;
-    let r = Math.random() * total;
-    for (const s of sprites) { r -= s.weight; if (r < 0) return s.img; }
-    return sprites[sprites.length - 1].img;
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) out[i] = sprite(combos[i % combos.length]);
+    return out;
   };
 })();

@@ -13,6 +13,8 @@
 // Positions between checkpoints use monotone cubic interpolation, so motion is
 // smooth and ducks never swim backwards.
 window.DR = window.DR || {};
+// Up to this many ducks, every duck shows its name and the pack is kept on screen.
+DR.ALL_NAMES_MAX = 150;
 
 (function () {
   // Gentle acceleration off the start line, then a constant rate.
@@ -37,7 +39,7 @@ window.DR = window.DR || {};
     // world units so most of the pack stays on screen.
     const spread = (k) => {
       const u = k / K;
-      const w = small ? 220 + 1000 * u : 350 + 2400 * u;
+      const w = small ? 200 + 900 * u : n <= DR.ALL_NAMES_MAX ? 250 + 900 * u : 350 + 2400 * u;
       return Math.min(0.45, w / raceLen);
     };
 

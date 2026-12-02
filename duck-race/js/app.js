@@ -32,7 +32,8 @@
   let leadIdx = -1, leadCand = -1, leadCandSince = 0, leadChanges = 0, stretchShown = false;
   let log = store.get('log', []);
   const cam = { x: 0, y: 540, zoom: 1 };
-  const IDLE_CAM_X = START_X + 60;
+  const idleCam = { x: START_X, zoom: 1 }; // framing for the setup screen, set by layoutDucks
+  let namedAll = true; // every duck shows its name (fields up to DR.ALL_NAMES_MAX)
 
   // ---------- Settings / persistence ----------
   const settings = Object.assign({ title: '', dupes: false, length: 30, bg: 'river', sound: true, costumes: 'auto' }, store.get('settings', {}));
@@ -94,21 +95,61 @@
   function layoutDucks() {
     const n = entries.length;
     lanes = n > 0 && n <= 12 ? n : 0;
-    const sprites = DR.costumeSprites(currentTheme());
-    ducks = entries.map((name, i) => {
-      let y, size;
-      if (lanes) {
-        const lh = (BAND_BOT - BAND_TOP) / lanes;
-        size = Math.min(190, lh * 1.45);
-        y = BAND_TOP + (i + 0.86) * lh;
-      } else {
-        size = Math.max(26, Math.min(72, 150 * Math.sqrt(8 / n)));
-        y = BAND_TOP + size * 0.75 + Math.random() * (BAND_BOT - BAND_TOP - size * 0.75);
+    namedAll = n <= DR.ALL_NAMES_MAX;
+    const sprites = DR.dealCostumes(currentTheme(), n);
+    ducks = entries.map((name, i) => ({ name, x: 0, y: 0, size: 0, offset: 8, ph: Math.random() * 10, spr: sprites[i] }));
+
+    if (lanes) {
+      // One lane per duck.
+      const lh = (BAND_BOT - BAND_TOP) / lanes;
+      const size = Math.min(190, lh * 1.45);
+      ducks.forEach((d, i) => {
+        d.size = size;
+        d.y = BAND_TOP + (i + 0.86) * lh;
+        DR.sizeTag(d, Math.max(18, Math.min(34, size * 0.3)), 22);
+      });
+    } else if (namedAll) {
+      // Rows of ducks lined up behind the start line, spaced so no name tags overlap.
+      const size = Math.max(34, Math.min(72, 150 * Math.sqrt(8 / n)));
+      const rowH = size * 1.2;
+      const rows = Math.max(1, Math.floor((BAND_BOT - BAND_TOP - size * 0.9) / rowH) + 1);
+      const fs = Math.max(16, Math.min(26, size * 0.42));
+      const rowX = new Array(rows).fill(8);
+      const shuffled = ducks.map((_, i) => i);
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
       }
-      const offset = lanes ? 8 : Math.random() * size * 0.6 + 8;
-      return { name, x: START_X - offset, y, size, ph: Math.random() * 10, offset, spr: DR.pickCostume(sprites) };
-    });
+      shuffled.forEach((i, k) => {
+        const d = ducks[i];
+        // fill the shortest row next, so rows stay even
+        let r = 0;
+        for (let q = 1; q < rows; q++) if (rowX[q] < rowX[r]) r = q;
+        if (k < rows) r = k;
+        d.size = size;
+        d.y = BAND_TOP + size * 0.9 + r * rowH;
+        DR.sizeTag(d, fs, 18);
+        d.offset = rowX[r];
+        rowX[r] += size + d.tw + 18;
+      });
+    } else {
+      // Huge fields: open water, only the leaders are named.
+      const size = Math.max(26, Math.min(72, 150 * Math.sqrt(8 / n)));
+      for (const d of ducks) {
+        d.size = size;
+        d.y = BAND_TOP + size * 0.75 + Math.random() * (BAND_BOT - BAND_TOP - size * 0.75);
+        d.offset = Math.random() * size * 0.6 + 8;
+        DR.sizeTag(d, 18, 18);
+      }
+    }
+    for (const d of ducks) d.x = START_X - d.offset;
     order = ducks.map((_, i) => i).sort((a, b) => ducks[a].y - ducks[b].y);
+
+    // Setup screen: start line near the right edge, the whole grid (tags too) clear of the setup panel.
+    let back = START_X;
+    for (const d of ducks) back = Math.min(back, START_X - d.offset - d.size - (namedAll ? d.tw : 0) - 10);
+    idleCam.zoom = Math.max(0.5, Math.min(1, 1110 / Math.max(1, START_X - back)));
+    idleCam.x = START_X - 870 / idleCam.zoom;
   }
 
   function resetPositions() {
@@ -130,7 +171,7 @@
     plan = DR.planRace(n, winner, { T, raceLen });
     resetPositions();
     confetti = [];
-    cam.x = IDLE_CAM_X; cam.y = 540; cam.zoom = 1;
+    cam.x = idleCam.x; cam.y = 540; cam.zoom = idleCam.zoom;
 
     el.setup.classList.add('away');
     el.reveal.classList.add('hidden');
@@ -208,6 +249,11 @@
     winner = -1;
     refreshEntries();
     if (entries.length) startRace(); else backToSetup();
+  }
+
+  // Ducks from last to first, so the leaders' name tags draw on top.
+  function byX() {
+    return ducks.map((_, i) => i).sort((a, b) => ducks[a].x - ducks[b].x);
   }
 
   // ---------- Lead changes & banner ----------
@@ -321,7 +367,21 @@
       const lead = ducks[li];
       trackLead(li, now, u);
       if (!stretchShown && u >= 0.8 && T >= 10) { stretchShown = true; showBanner('Final stretch!'); }
-      const target = Math.max(IDLE_CAM_X, Math.min(lead.x - 230, START_X + raceLen - 540));
+      // Keep the leader near the right and, in named fields, the last duck's tag on screen.
+      let zoomTarget = 1;
+      if (namedAll) {
+        let trail = lead.x;
+        for (const d of ducks) {
+          // the tag's real left edge (it may have moved to a spot further back) or its usual one
+          const usual = d.x - d.size - d.tw - 10;
+          const placed = d.tcx !== undefined ? d.tcx - d.tw / 2 - 10 : usual;
+          const t = Math.min(usual, placed);
+          if (t < trail) trail = t;
+        }
+        zoomTarget = Math.max(0.6, Math.min(1, 1480 / Math.max(1, lead.x - trail)));
+      }
+      cam.zoom += (zoomTarget - cam.zoom) * k;
+      const target = Math.min(lead.x - 560 / cam.zoom, START_X + raceLen - 540 / cam.zoom);
       cam.x += (target - cam.x) * k;
       el.hudTimer.textContent = `${Math.max(0, T * (1 - u)).toFixed(1)}s`;
       renderLeaders(false);
@@ -334,16 +394,17 @@
       cam.y += (w.y + 150 / zoom - cam.y) * k;
       cam.zoom += (zoom - cam.zoom) * k;
     } else if (state === 'setup') {
-      cam.x += (IDLE_CAM_X - cam.x) * k;
+      cam.x += (idleCam.x - cam.x) * k;
       cam.y += (540 - cam.y) * k;
-      cam.zoom += (1 - cam.zoom) * k;
+      cam.zoom += (idleCam.zoom - cam.zoom) * k;
       for (const d of ducks) d.x += (START_X - d.offset - d.x) * k;
     }
 
     stepConfetti(dt);
 
     let tags;
-    if (lanes) tags = order;
+    if (lanes) tags = byX();
+    else if (namedAll) tags = state === 'reveal' ? [] : byX();
     else if (state === 'racing') tags = topIndices(Math.min(8, ducks.length));
     else tags = [];
 
@@ -376,8 +437,8 @@
   el.bg.addEventListener('change', saveSettings);
   el.costumes.addEventListener('change', () => {
     saveSettings();
-    const sprites = DR.costumeSprites(currentTheme());
-    for (const d of ducks) d.spr = DR.pickCostume(sprites);
+    const sprites = DR.dealCostumes(currentTheme(), ducks.length);
+    ducks.forEach((d, i) => { d.spr = sprites[i]; });
   });
   el.length.addEventListener('input', () => { el.lenVal.textContent = `${el.length.value} s`; saveSettings(); });
   el.sound.addEventListener('change', () => { DR.sound.setEnabled(el.sound.checked); saveSettings(); });
@@ -407,5 +468,5 @@
   requestAnimationFrame(frame);
 
   // Exposed for testing in the console.
-  DR.debug = { get winner() { return winner; }, get entries() { return entries; }, get state() { return state; }, get ducks() { return ducks; } };
+  DR.debug = { get winner() { return winner; }, get entries() { return entries; }, get state() { return state; }, get ducks() { return ducks; }, get cam() { return cam; } };
 })();

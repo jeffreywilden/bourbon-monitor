@@ -15,7 +15,30 @@ No install, no build: open `index.html` in a browser (or serve the folder) and s
 Keys: `Space` start · `F` fullscreen · `Esc` back to setup from the winner screen.
 
 ## Seasonal costumes
-With **Costumes: Auto**, the ducks dress for the date: Christmas (Dec 1–26), New Year's, Winter, Valentine's Day, St. Patrick's Day, Spring, Summer, Fourth of July, Fall, Halloween and Thanksgiving. Each duck gets a random outfit from that season's set, such as Santa hats, elf hats, reindeer antlers and scarves for Christmas. You can also pick a season by hand, or choose **No costumes**. Outfits are in `js/costumes.js`.
+With **Costumes: Auto**, the ducks dress for the date: Christmas (Dec 1–26), New Year's, Winter, Valentine's Day, St. Patrick's Day, Spring, Summer, Fourth of July, Fall, Halloween and Thanksgiving. You can also pick a season by hand, or choose **No costumes**.
+
+Each costume is a mix of a hat, something around the neck and something on the face (plus a turkey tail for Thanksgiving), any of which can be left off. Every combination counts as its own costume, so each season has at least 69:
+
+| Season | Costumes |
+| --- | --- |
+| Christmas | 125 |
+| New Year's | 159 |
+| Winter | 104 |
+| Valentine's Day | 89 |
+| St. Patrick's Day | 89 |
+| Spring | 69 |
+| Summer | 104 |
+| Fourth of July | 119 |
+| Fall | 69 |
+| Halloween | 104 |
+| Thanksgiving | 119 |
+
+Costumes are dealt without repeats, so in a race of up to 69 ducks every duck looks different. Pieces and season lists are in `js/costumes.js`.
+
+## Names
+- Up to 12 entrants: lanes, one duck per lane.
+- 13–150 entrants: every duck shows its name. Ducks line up in rows behind the start line, name tags move aside so they don't cover each other, and the camera keeps the whole field on screen.
+- More than 150: open water, with names shown for the leading eight plus a live Top 5 board.
 
 ## Suspense
 The race is scripted to stay close and keep swinging:
@@ -30,7 +53,3 @@ The winner is drawn **before** the race starts, using `crypto.getRandomValues` w
 By default, duplicate names are merged into one entry (case-insensitive). Tick **Duplicate names count as extra entries** to give one entry per line instead.
 
 Every winner is recorded under **Winners this session** with the time, entry count and title.
-
-## Big giveaways
-- Up to 12 entrants: lanes, with every duck named.
-- More than 12: open water. Hundreds or thousands of ducks race, the leading eight are named, and a live Top 5 board stays on screen.
