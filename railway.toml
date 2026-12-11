@@ -1,7 +1,7 @@
 [build]
-buildCommand = "pip install -r costco/requirements.txt"
+builder = "DOCKERFILE"
+dockerfilePath = "costco/Dockerfile"
 
 [deploy]
-startCommand = "python costco/bot.py"
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10
