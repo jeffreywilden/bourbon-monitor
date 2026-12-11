@@ -4,3 +4,10 @@ monitor.log
 status.json
 debug-screenshot.png
 debug-form.js
+costco/.env
+costco/config.yaml
+costco/state.json
+costco/seen.json
+costco/bot.pid
+.DS_Store
+.claude/
