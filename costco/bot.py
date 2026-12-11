@@ -262,6 +262,10 @@ class BourbonBot(discord.Client):
 
     async def _poll_and_alert(self):
         self.config = load_config()
+        self.whmod = get_whmod(self.config)
+        if not self.whmod:
+            log.warning("COSTCO_WHMOD not set — skipping poll. Set the env var and redeploy.")
+            return
         warehouses = self.config["warehouses"]
         bourbons = self.config["bourbons"]
         log.info(f"Polling {len(bourbons)} bourbons × {len(warehouses)} warehouses …")

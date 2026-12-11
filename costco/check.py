@@ -49,16 +49,7 @@ def load_config() -> dict:
 
 
 def get_whmod(config: dict) -> str:
-    token = os.environ.get("COSTCO_WHMOD") or config.get("auth", {}).get("whmod", "")
-    if not token:
-        console.print(
-            "[bold red]Error:[/] No auth token found.\n"
-            "Set COSTCO_WHMOD env var or add auth.whmod to config.yaml.\n"
-            "See SETUP.md to capture your token.",
-            highlight=False,
-        )
-        sys.exit(1)
-    return token
+    return os.environ.get("COSTCO_WHMOD") or config.get("auth", {}).get("whmod", "")
 
 
 def build_headers(whmod: str) -> dict:
