@@ -42,6 +42,8 @@ CONFIG_PATH = _DATA_DIR / "config.yaml"
 
 
 def load_config() -> dict:
+    if not CONFIG_PATH.exists():
+        return {"warehouses": [], "bourbons": [], "concurrency": 10, "poll_interval": 300}
     with open(CONFIG_PATH) as f:
         return yaml.safe_load(f)
 
