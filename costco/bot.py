@@ -35,17 +35,23 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv()  # must come before path constants so DATA_DIR is available
+
 import discord
 from discord import app_commands
 from discord.ext import tasks
-from dotenv import load_dotenv
 
 import yaml
 
 from check import build_headers, check_one, get_whmod, load_config, run_checks, run_discovery
 
-CONFIG_PATH = Path(__file__).parent / "config.yaml"
-PID_FILE   = Path(__file__).parent / "bot.pid"
+# DATA_DIR defaults to the script's own directory locally; set it to the
+# Railway persistent volume path (e.g. /data) in the Railway environment.
+_DATA_DIR   = Path(os.environ.get("DATA_DIR", Path(__file__).parent))
+CONFIG_PATH = _DATA_DIR / "config.yaml"
+PID_FILE    = _DATA_DIR / "bot.pid"
 
 
 def _check_no_other_instances() -> None:
@@ -81,8 +87,6 @@ def save_config(config: dict) -> None:
     with open(CONFIG_PATH, "w") as f:
         yaml.dump(config, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
 
-load_dotenv()
-
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s  %(levelname)-8s  %(message)s",
@@ -90,8 +94,8 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
-STATE_FILE = Path(__file__).parent / "state.json"
-SEEN_FILE  = Path(__file__).parent / "seen.json"
+STATE_FILE = _DATA_DIR / "state.json"
+SEEN_FILE  = _DATA_DIR / "seen.json"
 
 STATUS_EMOJI = {
     "IN STOCK": "✅",

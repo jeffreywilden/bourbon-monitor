@@ -37,7 +37,8 @@ SEARCH_URL = (
 
 console = Console()
 
-CONFIG_PATH = Path(__file__).parent / "config.yaml"
+_DATA_DIR   = Path(os.environ.get("DATA_DIR", Path(__file__).parent))
+CONFIG_PATH = _DATA_DIR / "config.yaml"
 
 
 def load_config() -> dict:

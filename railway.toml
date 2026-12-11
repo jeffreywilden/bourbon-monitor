@@ -1,0 +1,7 @@
+[build]
+buildCommand = "pip install -r costco/requirements.txt"
+
+[deploy]
+startCommand = "python costco/bot.py"
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
